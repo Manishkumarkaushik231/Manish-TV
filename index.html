@@ -851,6 +851,8 @@
               <div class="p-2.5 rounded-xl bg-obsidian-900 border border-slate-800 flex items-center justify-between">
                 <span>Safe URL &amp; Anti-Clickjacking Guard</span>
                 <span class="text-emerald-400 font-bold">✅ Active</span>
+              </div>
+            </div>
             <!-- Admin Settings: Auto-Approve Toggle & Admin Credentials Update -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
               <div class="flex flex-col gap-1.5">
@@ -898,6 +900,1440 @@
 
   <!-- ==================== COMPLETE APPLICATION JAVASCRIPT ==================== -->
   <script>
+    /* =========================================================================
+       1. CYBERSECURITY SANITIZERS, SHA-256 CRYPTO & TOAST NOTIFICATIONS
+       ========================================================================= */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeUrl(url) {
+      if (!url || typeof url !== 'string') return '';
+      const trimmed = url.trim();
+      if (/^(https?:|blob:|data:image\/)/i.test(trimmed)) return trimmed;
+      return '';
+    }
+
+    async function sha256Hash(message) {
+      const msgStr = String(message);
+      if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+        try {
+          const msgBuffer = new TextEncoder().encode(msgStr);
+          const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {}
+      }
+      // Pure-JS SHA-256 fallback if subtle crypto is unavailable
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = '';
+      const words = [];
+      const asciiBitLength = msgStr.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      let ascii = msgStr + '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16);
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        error: 'bg-red-950/95 border-red-500/60 text-red-200',
+        info: 'bg-obsidian-900/95 border-amber-500/50 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-2xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    /* =========================================================================
+       2. GLOBAL APPLICATION STATE & CONFIGURATION
+       ========================================================================= */
+    const MODES_CONFIG = [
+      { id: 'Live TV', label: '📺 लाइव टीवी', icon: 'tv' },
+      { id: 'Discovery & History', label: '🌍 डिस्कवरी & हिस्ट्री', icon: 'compass' },
+      { id: 'Cartoons & Kids', label: '🧸 कार्टून & किड्स', icon: 'smile' },
+      { id: 'FM Radio', label: '📻 FM रेडियो', icon: 'radio' },
+      { id: 'Web Series', label: '🎬 ऑनलाइन सीरीज', icon: 'clapperboard' },
+      { id: 'Classic Movies', label: '🎞️ पुरानी मूवीज़', icon: 'film' },
+      { id: 'Education', label: '🎓 एजुकेशन', icon: 'graduation-cap' },
+      { id: 'Exam Prep', label: '🏆 कंपटीशन तैयारी', icon: 'award' },
+      { id: 'Free Books', label: '📚 फ्री बुक्स', icon: 'book-open' },
+      { id: 'Mega Hub', label: '🌐 फ्री डेटा & ई-लाइब्रेरी Hub', icon: 'globe' },
+      { id: 'Favorites & History', label: '❤️ फेवरेट & हिस्ट्री', icon: 'heart' }
+    ];
+
+    const SUB_CATEGORIES_BY_MODE = {
+      'Live TV': ['सभी', 'News', 'Entertainment', 'Movies', 'Music', 'Devotional', 'Sports', 'Regional'],
+      'Discovery & History': ['सभी', 'Discovery', 'History', 'Science & Space', 'Wildlife', 'Culture'],
+      'Cartoons & Kids': ['सभी', 'Cartoons', 'Animation', 'Kids Learning'],
+      'FM Radio': ['सभी', 'Bollywood & Hindi', 'Retro 90s', 'Devotional / Bhakti', 'Punjabi & Regional', 'World FM'],
+      'Web Series': ['सभी', 'Mythology & History', 'Classic Doordarshan', 'Drama & Comedy'],
+      'Classic Movies': ['सभी', 'Golden Era Hindi', 'Vintage Classics', 'Documentary Films'],
+      'Education': ['सभी', 'NCERT & School', 'Higher Education', 'Science & Tech', 'Sansad & GK'],
+      'Exam Prep': ['सभी', 'RRB / Railway', 'SSC', 'UPSC / UPPSC', 'UPSSSC / State', 'Banking', 'Defence / Police', 'JEE / NEET', 'Current Affairs'],
+      'Favorites & History': ['सभी', 'Favorites ❤️', 'Recently Watched 🕒']
+    };
+
+    const QUICK_LANGUAGES = ['ALL', 'Hindi', 'Bhojpuri', 'Punjabi', 'Marathi', 'Gujarati', 'Bengali', 'Tamil', 'Telugu', 'Urdu'];
+
+    let activeMode = 'Live TV';
+    let activeSubCat = 'सभी';
+    let activeRegion = 'ALL';
+    let activeLang = 'ALL';
+    let allItems = [];
+    let filteredItems = [];
+    let visibleCount = 60;
+    let currentItem = null;
+    let currentServerNum = 1;
+    let hlsInstance = null;
+    let favoritesSet = new Set(JSON.parse(localStorage.getItem('mk_tv_favorites') || '[]'));
+    let watchHistoryList = JSON.parse(localStorage.getItem('mk_tv_history') || '[]');
+    let sleepTimerTimeout = null;
+    let sleepCountdownTimer = null;
+
+    /* =========================================================================
+       3. CURATED HINDI-PRIORITY CHANNELS, DISCOVERY, HISTORY, FM, EXAMS & BOOKS
+       ========================================================================= */
+    const CURATED_MEDIA_ITEMS = [
+      // LIVE TV (HINDI PRIORITY)
+      { id: 'tv-dd-news', name: 'DD News Hindi (डीडी न्यूज़)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/2e9e32a4-c4f7-49c3-96d6-c4e3660c7e3f/2.m3u8', logo: 'https://placehold.co/80x80/141b2d/f59e0b?text=DD+News' },
+      { id: 'tv-dd-national', name: 'DD National (डीडी नेशनल)', section: 'Live TV', subCategory: 'Entertainment', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/562ee8f9-9950-48a0-ba1d-effa00cf0478/2.m3u8', logo: 'https://placehold.co/80x80/141b2d/f59e0b?text=DD1' },
+      { id: 'tv-sansad', name: 'Sansad TV Hindi (संसद टीवी)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/0717a78e-3773-4f88-96a6-9a0b4a2b13a5/2.m3u8', logo: 'https://placehold.co/80x80/141b2d/f59e0b?text=Sansad' },
+      { id: 'tv-aaj-tak', name: 'Aaj Tak Live (आज तक हिंदी)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://aajtaklive-amd.akamaized.net/hls/live/2014416/aajtak/aajtaklive/live_404p/chunks.m3u8', logo: 'https://placehold.co/80x80/7f1d1d/ffffff?text=Aaj+Tak' },
+      { id: 'tv-india-tv', name: 'India TV Hindi (इंडिया टीवी)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://pl-indiatvnews.akamaized.net/out/v1/db79179b608641ceaa5a4d0dd0dca7da/index.m3u8', logo: 'https://placehold.co/80x80/1e3a8a/ffffff?text=IndiaTV' },
+      { id: 'tv-ndtv-india', name: 'NDTV India (एनडीटीवी इंडिया)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://ndtvindiaelemarchana.akamaized.net/hls/live/2003679/ndtvindia/master.m3u8', logo: 'https://placehold.co/80x80/991b1b/ffffff?text=NDTV' },
+      { id: 'tv-abp-news', name: 'ABP News Hindi (एबीपी न्यूज़)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://abplivetv.akamaized.net/hls/live/2043010/hindi/master.m3u8', logo: 'https://placehold.co/80x80/b91c1c/ffffff?text=ABP' },
+      { id: 'tv-tv9-bharat', name: 'TV9 Bharatvarsh (टीवी9 भारतवर्ष)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://dyjmyaaa33216.cloudfront.net/live/tv9bharatvarsh_720p/live.m3u8', logo: 'https://placehold.co/80x80/1d4ed8/ffffff?text=TV9' },
+      { id: 'tv-gnt', name: 'Good News Today (गुड न्यूज़ टुडे)', section: 'Live TV', subCategory: 'News', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://gntlive-amd.akamaized.net/hls/live/2014418/gnt/gntlive/live_404p/chunks.m3u8', logo: 'https://placehold.co/80x80/065f46/ffffff?text=GNT' },
+      { id: 'tv-b4u-music', name: 'B4U Music India (बी4यू म्यूज़िक)', section: 'Live TV', subCategory: 'Music', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8', logo: 'https://placehold.co/80x80/4c1d95/ffffff?text=B4U+Music' },
+      { id: 'tv-b4u-movies', name: 'B4U Kadak Movies (बी4यू कड़क)', section: 'Live TV', subCategory: 'Movies', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://cdnb4u.wiseplayout.com/B4U_Kadak/master.m3u8', logo: 'https://placehold.co/80x80/7c2d12/ffffff?text=B4U+Kadak' },
+      { id: 'tv-aastha', name: 'Aastha TV Hindi (आस्था चैनल)', section: 'Live TV', subCategory: 'Devotional', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://aasthaott.akamaized.net/110923/smil:aasthatv.smil/playlist.m3u8', logo: 'https://placehold.co/80x80/9a3412/ffffff?text=Aastha' },
+      { id: 'tv-sanskar', name: 'Sanskar TV Hindi (संस्कार टीवी)', section: 'Live TV', subCategory: 'Devotional', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://d26qhnd959s31w.cloudfront.net/Sanskar/master.m3u8', logo: 'https://placehold.co/80x80/b45309/ffffff?text=Sanskar' },
+
+      // DISCOVERY & HISTORY (HINDI PRIORITY)
+      { id: 'dh-discovery-hi', name: 'Discovery Channel Hindi (डिस्कवरी चैनल हिंदी)', section: 'Discovery & History', subCategory: 'Discovery', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/Indian-Wildlife-Documentary', archiveQuery: 'Discovery Channel Hindi Documentary', logo: 'https://placehold.co/80x80/0f172a/38bdf8?text=Discovery' },
+      { id: 'dh-history-hi', name: 'History TV18 Hindi (हिस्ट्री चैनल हिंदी)', section: 'Discovery & History', subCategory: 'History', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/Bharat_Ek_Khoj_Episode_01', archiveQuery: 'Indian History Documentary Hindi', logo: 'https://placehold.co/80x80/451a03/fbbf24?text=History+TV' },
+      { id: 'dh-dd-bharati', name: 'DD Bharati (इतिहास, कला और संस्कृति)', section: 'Discovery & History', subCategory: 'Culture', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/5f62003a-8c34-4c6f-a6c5-d7f3e6022f3c/2.m3u8', logo: 'https://placehold.co/80x80/78350f/fde68a?text=DD+Bharati' },
+      { id: 'dh-animal-planet', name: 'Animal Planet & Wildlife Hindi (वन्यजीव)', section: 'Discovery & History', subCategory: 'Wildlife', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/WildlifeOfIndia', archiveQuery: 'Wildlife Nature Documentary', logo: 'https://placehold.co/80x80/064e3b/34d399?text=Wildlife' },
+      { id: 'dh-science-space', name: 'Discovery Science & Space (अंतरिक्ष विज्ञान)', section: 'Discovery & History', subCategory: 'Science & Space', language: 'Hindi', country: 'INTL', type: 'hls', url: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8', logo: 'https://placehold.co/80x80/1e1b4b/818cf8?text=Science' },
+      { id: 'dh-natgeo-wild', name: 'National Geographic & Wild Heritage', section: 'Discovery & History', subCategory: 'Wildlife', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/PlanetEarthDocumentary', archiveQuery: 'National Geographic Documentary', logo: 'https://placehold.co/80x80/713f12/facc15?text=NatGeo' },
+
+      // CARTOONS & KIDS
+      { id: 'kid-jungle-book', name: 'The Jungle Book Hindi (मोगली कार्टून)', section: 'Cartoons & Kids', subCategory: 'Cartoons', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/JungleBookHindi', archiveQuery: 'Hindi Cartoon Kids Animation', logo: 'https://placehold.co/80x80/14532d/86efac?text=Mowgli' },
+      { id: 'kid-panchatantra', name: 'Panchatantra Stories Hindi (पंचतंत्र कहानियां)', section: 'Cartoons & Kids', subCategory: 'Animation', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/PanchatantraStoriesHindi', archiveQuery: 'Panchatantra Hindi Stories', logo: 'https://placehold.co/80x80/7c2d12/fdba74?text=Kids+TV' },
+      { id: 'kid-toon-goggles', name: 'Toon Goggles Kids Animation', section: 'Cartoons & Kids', subCategory: 'Cartoons', language: 'Hindi', country: 'INTL', type: 'hls', url: 'https://toongoggles-vizio.amagi.tv/playlist.m3u8', logo: 'https://placehold.co/80x80/1d4ed8/93c5fd?text=ToonTV' },
+
+      // FM RADIO (INDIA & WORLD)
+      { id: 'fm-vividh-bharati', name: 'AIR Vividh Bharati (विविध भारती)', section: 'FM Radio', subCategory: 'Bollywood & Hindi', language: 'Hindi', country: 'IN', type: 'audio', url: 'https://air.pc.cdn.bitgravity.com/air/live/pbaudio001/playlist.m3u8', logo: 'https://placehold.co/80x80/78350f/fbbf24?text=AIR+VB' },
+      { id: 'fm-air-fm-gold', name: 'AIR FM Gold Delhi (आकाशवाणी FM गोल्ड)', section: 'FM Radio', subCategory: 'Bollywood & Hindi', language: 'Hindi', country: 'IN', type: 'audio', url: 'https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio005/hlspbaudio00564kbps.m3u8', logo: 'https://placehold.co/80x80/92400e/fde68a?text=FM+Gold' },
+      { id: 'fm-air-rainbow', name: 'AIR FM Rainbow (एफएम रेनबो)', section: 'FM Radio', subCategory: 'Bollywood & Hindi', language: 'Hindi', country: 'IN', type: 'audio', url: 'https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio004/hlspbaudio00464kbps.m3u8', logo: 'https://placehold.co/80x80/be185d/fbcfe8?text=Rainbow' },
+      { id: 'fm-bhakti-sagar', name: 'AIR Bhakti Sagar / Aradhana (भक्ति रेडियो)', section: 'FM Radio', subCategory: 'Devotional / Bhakti', language: 'Hindi', country: 'IN', type: 'audio', url: 'https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio002/hlspbaudio00264kbps.m3u8', logo: 'https://placehold.co/80x80/9a3412/fed7aa?text=Bhakti' },
+      { id: 'fm-bollywood-retro', name: 'Bollywood 90s & Evergreen Hits FM', section: 'FM Radio', subCategory: 'Retro 90s', language: 'Hindi', country: 'IN', type: 'audio', url: 'https://stream.zeno.fm/0r0xa792kwzuv', logo: 'https://placehold.co/80x80/4c1d95/ddd6fe?text=90s+FM' },
+
+      // ONLINE WEB SERIES (IN-APP)
+      { id: 'ser-chanakya', name: 'चाणक्य (Chanakya 1991 — Complete Series)', section: 'Web Series', subCategory: 'Mythology & History', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/Chanakya1991TVSeries', archiveQuery: 'Chanakya 1991 Hindi TV Series', logo: 'https://placehold.co/80x80/78350f/fbbf24?text=Chanakya' },
+      { id: 'ser-ramayan', name: 'रामायण (Ramanand Sagar Ramayan)', section: 'Web Series', subCategory: 'Mythology & History', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/Ramayan_1987_TV_Series', archiveQuery: 'Ramayan 1987 Hindi', logo: 'https://placehold.co/80x80/9a3412/fde68a?text=Ramayan' },
+      { id: 'ser-mahabharat', name: 'महाभारत (B.R. Chopra Mahabharat)', section: 'Web Series', subCategory: 'Mythology & History', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/Mahabharat_1988_TV_Series', archiveQuery: 'Mahabharat 1988 Hindi', logo: 'https://placehold.co/80x80/7f1d1d/fecaca?text=Mahabharat' },
+      { id: 'ser-bharat-ek-khoj', name: 'भारत एक खोज (Bharat Ek Khoj — Shyam Benegal)', section: 'Web Series', subCategory: 'Classic Doordarshan', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/Bharat_Ek_Khoj_Episode_01', archiveQuery: 'Bharat Ek Khoj', logo: 'https://placehold.co/80x80/1e3a8a/bfdbfe?text=Bharat' },
+      { id: 'ser-byomkesh', name: 'ब्योमकेश बख्शी (Byomkesh Bakshi DD Classic)', section: 'Web Series', subCategory: 'Drama & Comedy', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/ByomkeshBakshi1993', archiveQuery: 'Byomkesh Bakshi Hindi', logo: 'https://placehold.co/80x80/1f2937/f3f4f6?text=Byomkesh' },
+
+      // CLASSIC MOVIES (IN-APP)
+      { id: 'mov-harishchandra', name: 'राजा हरिश्चंद्र (Raja Harishchandra 1913 — First Indian Film)', section: 'Classic Movies', subCategory: 'Vintage Classics', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/RajaHarishchandra1913', archiveQuery: 'Raja Harishchandra 1913', logo: 'https://placehold.co/80x80/451a03/fbbf24?text=1913+Film' },
+      { id: 'mov-achhut-kanya', name: 'अछूत कन्या (Achhut Kanya 1936 — Ashok Kumar & Devika Rani)', section: 'Classic Movies', subCategory: 'Golden Era Hindi', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/AchhutKanya1936', archiveQuery: 'Classic Hindi Movie', logo: 'https://placehold.co/80x80/312e81/c7d2fe?text=1936+Hindi' },
+      { id: 'mov-chaplin', name: 'Charlie Chaplin Classic Comedy Collection', section: 'Classic Movies', subCategory: 'Vintage Classics', language: 'Hindi', country: 'INTL', type: 'embed', url: 'https://archive.org/embed/CharlieChaplinClassics', archiveQuery: 'Charlie Chaplin', logo: 'https://placehold.co/80x80/18181b/e4e4e7?text=Chaplin' },
+
+      // EDUCATION (100% IN-APP)
+      { id: 'edu-gyan-darshan', name: 'DD Gyan Darshan (डीडी ज्ञान दर्शन लाइव)', section: 'Education', subCategory: 'Higher Education', language: 'Hindi', country: 'IN', type: 'hls', url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/391003c3-6c47-4490-9f56-3c761522b713/2.m3u8', logo: 'https://placehold.co/80x80/065f46/a7f3d0?text=GyanTV' },
+      { id: 'edu-ncert-hist', name: 'NCERT संपूर्ण भारतीय इतिहास (Class 6-12 Summary)', section: 'Education', subCategory: 'NCERT & School', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/IndianHistoryLecturesHindi', archiveQuery: 'NCERT Indian History Hindi', logo: 'https://placehold.co/80x80/1e40af/dbeafe?text=NCERT' },
+      { id: 'edu-python', name: 'Python Programming Complete Course (In-App)', section: 'Education', subCategory: 'Science & Tech', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/PythonProgrammingFullCourse', archiveQuery: 'Python Programming Tutorial', logo: 'https://placehold.co/80x80/15803d/bbf7d0?text=Python' },
+
+      // COMPETITIVE EXAM PREP (100% IN-APP)
+      { id: 'exm-upsc-hist', name: 'UPSC / UPPSC आधुनिक भारत का इतिहास (Modern History)', section: 'Exam Prep', subCategory: 'UPSC / UPPSC', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/ModernIndianHistoryUPSC', archiveQuery: 'Modern Indian History UPSC Hindi', logo: 'https://placehold.co/80x80/7c2d12/fed7aa?text=UPSC' },
+      { id: 'exm-rrb-sci', name: 'RRB Railway General Science (Physics + Chem + Bio)', section: 'Exam Prep', subCategory: 'RRB / Railway', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/GeneralScienceRailwaySSC', archiveQuery: 'General Science Railway SSC Hindi', logo: 'https://placehold.co/80x80/065f46/a7f3d0?text=RRB+Sci' },
+      { id: 'exm-ssc-math', name: 'SSC CGL / CHSL Quantitative Aptitude & Maths Tricks', section: 'Exam Prep', subCategory: 'SSC', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/QuantitativeAptitudeSSC', archiveQuery: 'Quantitative Aptitude Maths Hindi', logo: 'https://placehold.co/80x80/1e3a8a/bfdbfe?text=SSC+Math' },
+      { id: 'exm-upsssc-hindi', name: 'UPSSSC / UP Police / RO-ARO संपूर्ण हिंदी व्याकरण', section: 'Exam Prep', subCategory: 'UPSSSC / State', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/HindiGrammarCompetitiveExams', archiveQuery: 'Hindi Grammar Vyakaran', logo: 'https://placehold.co/80x80/581c87/e9d5ff?text=UPSSSC' },
+      { id: 'exm-banking', name: 'Banking IBPS / SBI PO Reasoning & Data Interpretation', section: 'Exam Prep', subCategory: 'Banking', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/LogicalReasoningBanking', archiveQuery: 'Logical Reasoning Banking', logo: 'https://placehold.co/80x80/7f1d1d/fecaca?text=BANK' },
+      { id: 'exm-jee-neet', name: 'JEE / NEET Complete Physics & Chemistry Revision', section: 'Exam Prep', subCategory: 'JEE / NEET', language: 'Hindi', country: 'IN', type: 'embed', url: 'https://archive.org/embed/PhysicsLecturesJEENEET', archiveQuery: 'Physics Lectures JEE NEET', logo: 'https://placehold.co/80x80/0f766e/99f6e4?text=JEE/NEET' }
+    ];
+
+    /* =========================================================================
+       4. TOP MODE TABS, SUB-CATEGORIES & LANGUAGE FILTERS
+       ========================================================================= */
+    function renderTopTabs() {
+      const nav = document.getElementById('topModeTabs');
+      if (!nav) return;
+      nav.innerHTML = MODES_CONFIG.map(m => {
+        const active = m.id === activeMode;
+        return `
+          <button onclick="switchMode('${escapeHTML(m.id)}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${
+            active
+              ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20'
+              : 'bg-obsidian-900/90 hover:bg-slate-800 text-slate-300 hover:text-amber-300 border border-slate-800'
+          }">
+            <span>${escapeHTML(m.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchMode(modeId) {
+      activeMode = modeId;
+      activeSubCat = 'सभी';
+      renderTopTabs();
+
+      const mediaWs = document.getElementById('mediaWorkspace');
+      const booksWs = document.getElementById('booksWorkspace');
+      const megaWs = document.getElementById('megaHubWorkspace');
+
+      mediaWs.classList.add('hidden');
+      booksWs.classList.add('hidden');
+      booksWs.classList.remove('flex');
+      megaWs.classList.add('hidden');
+      megaWs.classList.remove('flex');
+
+      if (modeId === 'Free Books') {
+        booksWs.classList.remove('hidden');
+        booksWs.classList.add('flex');
+        renderBooksGrid();
+        return;
+      }
+      if (modeId === 'Mega Hub') {
+        megaWs.classList.remove('hidden');
+        megaWs.classList.add('flex');
+        initMegaHub();
+        return;
+      }
+
+      mediaWs.classList.remove('hidden');
+
+      // Toggle contextual widgets
+      const seriesWidget = document.getElementById('seriesPortalsWidget');
+      const movieWidget = document.getElementById('classicMovieFinderWidget');
+      if (seriesWidget) {
+        seriesWidget.classList.toggle('hidden', modeId !== 'Web Series');
+        seriesWidget.classList.toggle('flex', modeId === 'Web Series');
+      }
+      if (movieWidget) {
+        movieWidget.classList.toggle('hidden', modeId !== 'Classic Movies');
+        movieWidget.classList.toggle('flex', modeId === 'Classic Movies');
+      }
+
+      renderSubCategoryPills();
+      applyFilters();
+    }
+
+    function renderSubCategoryPills() {
+      const container = document.getElementById('subCategoryPills');
+      if (!container) return;
+      const list = SUB_CATEGORIES_BY_MODE[activeMode] || ['सभी'];
+      container.innerHTML = list.map(sc => {
+        const active = sc === activeSubCat;
+        return `
+          <button onclick="selectSubCategory('${escapeHTML(sc)}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+            active
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-obsidian-950 hover:bg-slate-800 text-slate-300 border border-slate-800'
+          }">${escapeHTML(sc)}</button>
+        `;
+      }).join('');
+    }
+
+    function selectSubCategory(sc) {
+      activeSubCat = sc;
+      renderSubCategoryPills();
+      applyFilters();
+    }
+
+    function initLanguageControls() {
+      const select = document.getElementById('languageFilterSelect');
+      const pills = document.getElementById('quickLangPills');
+      const langs = ['ALL', 'Hindi', 'Bhojpuri', 'Punjabi', 'Marathi', 'Gujarati', 'Bengali', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Urdu', 'Odia', 'Assamese', 'Other'];
+      if (select) {
+        select.innerHTML = langs.map(l => `<option value="${l}">${l === 'ALL' ? '🗣️ सभी भाषाएं (Hindi First)' : l}</option>`).join('');
+      }
+      if (pills) {
+        pills.innerHTML = QUICK_LANGUAGES.map(l => {
+          const active = l === activeLang;
+          return `
+            <button onclick="setLanguageFilter('${l}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+              active
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-obsidian-950 hover:bg-slate-800 text-slate-300 border border-slate-800'
+            }">${l === 'ALL' ? 'All Languages' : l}</button>
+          `;
+        }).join('');
+      }
+    }
+
+    function setLanguageFilter(lang) {
+      activeLang = lang || 'ALL';
+      const sel = document.getElementById('languageFilterSelect');
+      if (sel && sel.value !== activeLang) sel.value = activeLang;
+      initLanguageControls();
+      applyFilters();
+    }
+
+    function setRegionFilter(reg) {
+      activeRegion = reg;
+      ['ALL', 'IN', 'WORLD'].forEach(r => {
+        const btn = document.getElementById('regBtn' + r);
+        if (!btn) return;
+        btn.className = r === reg
+          ? 'px-2.5 py-1 rounded-lg font-bold transition bg-amber-500 text-slate-950'
+          : 'px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-amber-300';
+      });
+      const cSel = document.getElementById('countryFilterSelect');
+      if (cSel) cSel.value = reg === 'WORLD' ? 'INTL' : reg;
+      applyFilters();
+    }
+
+    /* =========================================================================
+       5. BILINGUAL REAL-TIME SEARCH, FILTERING & INFINITE SCROLL PLAYLIST
+       ========================================================================= */
+    const BILINGUAL_SYNONYMS = {
+      'हिस्ट्री': ['history', 'historical', 'इतिहास', 'bharat ek khoj', 'chanakya'],
+      'डिस्कवरी': ['discovery', 'science', 'wildlife', 'nature', 'animal', 'planet'],
+      'कार्टून': ['cartoon', 'kids', 'animation', 'mowgli', 'panchatantra', 'toon'],
+      'न्यूज़': ['news', 'samachar', 'aaj tak', 'ndtv', 'abp', 'dd news'],
+      'रेडियो': ['radio', 'fm', 'air', 'vividh', 'audio'],
+      'मूवी': ['movie', 'film', 'cinema', 'kadak'],
+      'भक्ति': ['devotional', 'bhakti', 'aastha', 'sanskar']
+    };
+
+    function applyFilters() {
+      const searchEl = document.getElementById('playlistSearchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const rawQuery = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !rawQuery);
+
+      const countryVal = document.getElementById('countryFilterSelect')?.value || 'ALL';
+
+      // Expand bilingual search terms
+      let queryTerms = rawQuery ? [rawQuery] : [];
+      if (rawQuery) {
+        Object.keys(BILINGUAL_SYNONYMS).forEach(k => {
+          if (rawQuery.includes(k)) queryTerms.push(...BILINGUAL_SYNONYMS[k]);
+        });
+      }
+
+      filteredItems = allItems.filter(item => {
+        // Never show English-only channels in TV/Discovery/Cartoons
+        if (item.language && item.language.toLowerCase() === 'english' && ['Live TV', 'Discovery & History', 'Cartoons & Kids'].includes(item.section)) {
+          return false;
+        }
+
+        // Mode check
+        if (activeMode === 'Favorites & History') {
+          const isFav = favoritesSet.has(item.id);
+          const isHist = watchHistoryList.includes(item.id);
+          if (activeSubCat === 'Favorites ❤️' && !isFav) return false;
+          if (activeSubCat === 'Recently Watched 🕒' && !isHist) return false;
+          if (activeSubCat === 'सभी' && !isFav && !isHist) return false;
+        } else {
+          if (item.section !== activeMode) return false;
+          if (activeSubCat !== 'सभी' && (item.subCategory || '').toLowerCase() !== activeSubCat.toLowerCase()) {
+            return false;
+          }
+        }
+
+        // Region / Country check
+        if (countryVal === 'IN' && item.country !== 'IN') return false;
+        if (countryVal === 'INTL' && item.country === 'IN') return false;
+
+        // Language check
+        if (activeLang !== 'ALL' && (item.language || 'Hindi').toLowerCase() !== activeLang.toLowerCase()) {
+          return false;
+        }
+
+        // Search query check
+        if (queryTerms.length) {
+          const haystack = `${item.name} ${item.language || ''} ${item.subCategory || ''} ${item.section || ''}`.toLowerCase();
+          const matched = queryTerms.some(term => haystack.includes(term));
+          if (!matched) return false;
+        }
+
+        return true;
+      });
+
+      // Sort Hindi channels to the very top
+      filteredItems.sort((a, b) => {
+        const aHi = (a.language || '').toLowerCase() === 'hindi' ? 0 : 1;
+        const bHi = (b.language || '').toLowerCase() === 'hindi' ? 0 : 1;
+        return aHi - bHi;
+      });
+
+      visibleCount = 60;
+      const badge = document.getElementById('matchCountBadge');
+      const statusTxt = document.getElementById('playlistStatusText');
+      if (badge) badge.textContent = String(filteredItems.length);
+      if (statusTxt) statusTxt.textContent = `${activeMode} • ${filteredItems.length} चैनल्स`;
+
+      renderPlaylistBatch(true);
+    }
+
+    function clearPlaylistSearch() {
+      const inp = document.getElementById('playlistSearchInput');
+      if (inp) inp.value = '';
+      applyFilters();
+    }
+
+    function renderPlaylistBatch(reset = false) {
+      const container = document.getElementById('playlistContainer');
+      if (!container) return;
+
+      if (!filteredItems.length) {
+        container.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 bg-obsidian-950 rounded-2xl border border-slate-800">कोई चैनल या कोर्स नहीं मिला। फ़िल्टर बदलकर देखें।</div>`;
+        return;
+      }
+
+      const slice = filteredItems.slice(0, visibleCount);
+      container.innerHTML = slice.map(item => {
+        const isPlaying = currentItem && currentItem.id === item.id;
+        const isFav = favoritesSet.has(item.id);
+        const safeLogo = sanitizeUrl(item.logo) || 'https://placehold.co/80x80/141b2d/f59e0b?text=MK';
+        return `
+          <div onclick="playItemById('${escapeHTML(item.id)}')" class="group flex items-center justify-between gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+            isPlaying
+              ? 'bg-amber-500/15 border-amber-400 shadow-md'
+              : 'bg-obsidian-950/90 hover:bg-obsidian-850 border-slate-800/90 hover:border-slate-700'
+          }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${escapeHTML(safeLogo)}" onerror="this.src='https://placehold.co/80x80/141b2d/f59e0b?text=TV'" alt="" class="w-10 h-10 rounded-lg object-cover bg-obsidian-900 border border-slate-800 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate ${isPlaying ? 'text-amber-300' : 'text-slate-100 group-hover:text-amber-200'}">${escapeHTML(item.name)}</div>
+                <div class="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                  <span class="text-amber-400/90 font-semibold">${escapeHTML(item.language || 'Hindi')}</span>
+                  <span>•</span>
+                  <span class="truncate">${escapeHTML(item.subCategory || item.section)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isFav ? '<span class="text-xs">❤️</span>' : ''}
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${isPlaying ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">${isPlaying ? '▶ LIVE' : 'Play'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handlePlaylistScroll(el) {
+      if (!el) return;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+        if (visibleCount < filteredItems.length) {
+          visibleCount += 60;
+          renderPlaylistBatch(false);
+        }
+      }
+    }
+
+    /* =========================================================================
+       6. UNIFIED VIDEO / HLS / FM AUDIO / IN-APP EMBED PLAYER ENGINE
+       ========================================================================= */
+    function playItemById(id) {
+      const found = allItems.find(x => x.id === id);
+      if (found) playItem(found);
+    }
+
+    function playItem(item) {
+      if (!item) return;
+      currentItem = item;
+      currentServerNum = 1;
+
+      // Record watch history
+      watchHistoryList = [item.id, ...watchHistoryList.filter(x => x !== item.id)].slice(0, 60);
+      localStorage.setItem('mk_tv_history', JSON.stringify(watchHistoryList));
+
+      // Update header/info bar
+      document.getElementById('currentChannelName').textContent = item.name;
+      document.getElementById('currentChannelMeta').textContent = `${item.section} • ${item.language || 'Hindi'} • ${item.subCategory || ''}`;
+      const logoEl = document.getElementById('currentChannelLogo');
+      if (logoEl) logoEl.src = sanitizeUrl(item.logo) || 'https://placehold.co/80x80/141b2d/f59e0b?text=MK';
+
+      updateFavButtonUI();
+      renderPlaylistBatch(false);
+
+      // Show 3-Server Switcher for Education, Exam Prep, Series, Movies, Documentary
+      const srvBar = document.getElementById('serverSwitcherBar');
+      const showServers = ['Education', 'Exam Prep', 'Web Series', 'Classic Movies', 'Discovery & History'].includes(item.section) || item.type === 'embed';
+      if (srvBar) {
+        srvBar.classList.toggle('hidden', !showServers);
+        srvBar.classList.toggle('flex', showServers);
+      }
+
+      loadStreamIntoStage(item, 1);
+
+      // Sync currently watching title to Firebase Admin Tracker
+      if (typeof syncUserHeartbeat === 'function') syncUserHeartbeat();
+    }
+
+    function loadStreamIntoStage(item, serverNum = 1) {
+      const video = document.getElementById('videoPlayer');
+      const audio = document.getElementById('audioPlayer');
+      const fmOverlay = document.getElementById('fmOverlay');
+      const embed = document.getElementById('embedPlayer');
+      const errOverlay = document.getElementById('errorOverlay');
+
+      // Reset all layers
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      audio.pause();
+      audio.removeAttribute('src');
+      embed.src = 'about:blank';
+
+      video.classList.add('hidden');
+      fmOverlay.classList.add('hidden');
+      embed.classList.add('hidden');
+      errOverlay.classList.add('hidden');
+
+      const safeUrl = sanitizeUrl(item.url);
+
+      // Server 3: In-App Archive Video Search
+      const archiveSearchPanel = document.getElementById('archiveVideoSearchPanel');
+      if (archiveSearchPanel) {
+        archiveSearchPanel.classList.toggle('hidden', serverNum !== 3);
+        archiveSearchPanel.classList.toggle('flex', serverNum === 3);
+      }
+      if (serverNum === 3) {
+        const qInp = document.getElementById('archiveVideoQueryInput');
+        if (qInp && !qInp.value) qInp.value = item.archiveQuery || item.name;
+        searchArchiveVideoClasses();
+        embed.classList.remove('hidden');
+        return;
+      }
+
+      // FM Radio Audio Mode
+      if (item.type === 'audio' || item.section === 'FM Radio') {
+        fmOverlay.classList.remove('hidden');
+        document.getElementById('fmStationTitle').textContent = item.name;
+        document.getElementById('fmStationMeta').textContent = `${item.language || 'Hindi'} • ${item.subCategory || 'Live FM'}`;
+        audio.src = safeUrl;
+        audio.play().catch(() => {});
+        return;
+      }
+
+      // Embed / In-App Course / Series / Movie Mode
+      if (item.type === 'embed' || serverNum === 2) {
+        embed.classList.remove('hidden');
+        let targetEmbed = safeUrl;
+        if (targetEmbed.includes('youtube.com/watch?v=')) {
+          const vid = targetEmbed.split('v=')[1]?.split('&')[0];
+          targetEmbed = `https://www.youtube.com/embed/${vid}?autoplay=1&rel=0`;
+        } else if (targetEmbed.includes('youtu.be/')) {
+          const vid = targetEmbed.split('youtu.be/')[1]?.split('?')[0];
+          targetEmbed = `https://www.youtube.com/embed/${vid}?autoplay=1&rel=0`;
+        } else if (targetEmbed.includes('drive.google.com/file/d/')) {
+          const fid = targetEmbed.split('/file/d/')[1]?.split('/')[0];
+          targetEmbed = `https://drive.google.com/file/d/${fid}/preview`;
+        }
+        embed.src = targetEmbed;
+        return;
+      }
+
+      // Standard Video / HLS (.m3u8 / .mp4 / blob)
+      video.classList.remove('hidden');
+      if (safeUrl.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInstance.loadSource(safeUrl);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => {});
+        });
+        hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+          if (data && data.fatal) {
+            errOverlay.classList.remove('hidden');
+          }
+        });
+      } else {
+        video.src = safeUrl;
+        video.onerror = () => errOverlay.classList.remove('hidden');
+        video.play().catch(() => {});
+      }
+    }
+
+    function switchPlayerServer(num) {
+      currentServerNum = num;
+      [1, 2, 3].forEach(n => {
+        const b = document.getElementById('srvBtn' + n);
+        if (!b) return;
+        b.className = n === num
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500 text-slate-950 shadow'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-obsidian-950 border border-slate-700 text-slate-300 hover:text-amber-300';
+      });
+      if (currentItem) loadStreamIntoStage(currentItem, num);
+    }
+
+    async function searchArchiveVideoClasses() {
+      const q = (document.getElementById('archiveVideoQueryInput')?.value || '').trim();
+      const resBox = document.getElementById('archiveVideoResults');
+      if (!q || !resBox) return;
+      resBox.innerHTML = `<span class="text-amber-300">⏳ खोजा जा रहा है...</span>`;
+      try {
+        const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title&rows=10&page=1&output=json`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const docs = data?.response?.docs || [];
+        if (!docs.length) {
+          resBox.innerHTML = `<span class="text-slate-400">कोई वीडियो नहीं मिला।</span>`;
+          return;
+        }
+        resBox.innerHTML = docs.map(d => `
+          <button onclick="document.getElementById('embedPlayer').src='https://archive.org/embed/${escapeHTML(d.identifier)}'" class="shrink-0 px-3 py-1.5 rounded-lg bg-obsidian-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-slate-200 font-semibold transition">
+            ▶ ${escapeHTML((d.title || d.identifier).slice(0, 38))}
+          </button>
+        `).join('');
+        document.getElementById('embedPlayer').src = `https://archive.org/embed/${encodeURIComponent(docs[0].identifier)}`;
+      } catch (e) {
+        resBox.innerHTML = `<span class="text-red-400">सर्च त्रुटि — पुनः प्रयास करें</span>`;
+      }
+    }
+
+    function retryCurrentItem() {
+      if (currentItem) loadStreamIntoStage(currentItem, currentServerNum);
+    }
+
+    function nextChannel() {
+      if (!filteredItems.length) return;
+      const idx = currentItem ? filteredItems.findIndex(x => x.id === currentItem.id) : -1;
+      const next = filteredItems[(idx + 1) % filteredItems.length];
+      playItem(next);
+    }
+
+    function prevChannel() {
+      if (!filteredItems.length) return;
+      const idx = currentItem ? filteredItems.findIndex(x => x.id === currentItem.id) : 0;
+      const prev = filteredItems[(idx - 1 + filteredItems.length) % filteredItems.length];
+      playItem(prev);
+    }
+
+    function toggleMute() {
+      const v = document.getElementById('videoPlayer');
+      const a = document.getElementById('audioPlayer');
+      const muted = !v.muted;
+      v.muted = muted;
+      a.muted = muted;
+      showToast(muted ? '🔇 Muted' : '🔊 Unmuted', 'info');
+    }
+
+    function setVolume(val) {
+      const num = parseFloat(val);
+      document.getElementById('videoPlayer').volume = num;
+      document.getElementById('audioPlayer').volume = num;
+    }
+
+    function setHlsQuality(val) {
+      if (!hlsInstance) return;
+      const target = parseInt(val, 10);
+      if (target === -1) {
+        hlsInstance.currentLevel = -1;
+        return;
+      }
+      const idx = hlsInstance.levels.findIndex(l => l.height === target);
+      if (idx !== -1) hlsInstance.currentLevel = idx;
+    }
+
+    async function togglePiP() {
+      const v = document.getElementById('videoPlayer');
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else if (v && !v.classList.contains('hidden')) await v.requestPictureInPicture();
+      } catch (e) {}
+    }
+
+    function toggleTheaterMode() {
+      const pCol = document.getElementById('playerCol');
+      const sCol = document.getElementById('sidebarCol');
+      if (!pCol || !sCol) return;
+      const isExpanded = pCol.classList.contains('lg:col-span-12');
+      pCol.classList.toggle('lg:col-span-12', !isExpanded);
+      pCol.classList.toggle('lg:col-span-8', isExpanded);
+      sCol.classList.toggle('lg:col-span-12', !isExpanded);
+      sCol.classList.toggle('lg:col-span-4', isExpanded);
+    }
+
+    function toggleFullscreen() {
+      const stage = document.getElementById('playerStageWrapper');
+      if (!stage) return;
+      if (!document.fullscreenElement) stage.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    function toggleFmPlayPause() {
+      const a = document.getElementById('audioPlayer');
+      const eq = document.getElementById('fmEqContainer');
+      const btn = document.getElementById('fmPlayPauseBtn');
+      if (a.paused) {
+        a.play().catch(() => {});
+        eq?.classList.remove('eq-paused');
+        if (btn) btn.innerHTML = '<span>⏸ Pause FM</span>';
+      } else {
+        a.pause();
+        eq?.classList.add('eq-paused');
+        if (btn) btn.innerHTML = '<span>▶ Resume FM</span>';
+      }
+    }
+
+    function setSleepTimer(mins) {
+      if (sleepTimerTimeout) clearTimeout(sleepTimerTimeout);
+      if (sleepCountdownTimer) clearInterval(sleepCountdownTimer);
+      const badge = document.getElementById('sleepCountdownBadge');
+      const m = parseInt(mins, 10);
+      if (!m) {
+        badge?.classList.add('hidden');
+        return;
+      }
+      let remaining = m * 60;
+      badge?.classList.remove('hidden');
+      badge.textContent = `${m}m`;
+      sleepCountdownTimer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(sleepCountdownTimer);
+          document.getElementById('videoPlayer')?.pause();
+          document.getElementById('audioPlayer')?.pause();
+          badge?.classList.add('hidden');
+          showToast('🌙 Sleep Timer: प्लेबैक बंद कर दिया गया है', 'info');
+        } else {
+          badge.textContent = `${Math.ceil(remaining / 60)}m`;
+        }
+      }, 1000);
+    }
+
+    /* =========================================================================
+       7. FAVORITES & STUDY NOTES
+       ========================================================================= */
+    function toggleCurrentFavorite() {
+      if (!currentItem) return;
+      if (favoritesSet.has(currentItem.id)) {
+        favoritesSet.delete(currentItem.id);
+        showToast('Favorite से हटाया गया', 'info');
+      } else {
+        favoritesSet.add(currentItem.id);
+        showToast('❤️ Favorite में जोड़ा गया', 'success');
+      }
+      localStorage.setItem('mk_tv_favorites', JSON.stringify(Array.from(favoritesSet)));
+      updateFavButtonUI();
+      renderPlaylistBatch(false);
+    }
+
+    function updateFavButtonUI() {
+      const txt = document.getElementById('favToggleText');
+      if (!txt || !currentItem) return;
+      txt.textContent = favoritesSet.has(currentItem.id) ? 'Saved ❤️' : 'Favorite';
+    }
+
+    function toggleStudyNotes() {
+      const body = document.getElementById('studyNotesBody');
+      if (!body) return;
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !isHidden);
+      body.classList.toggle('flex', isHidden);
+    }
+
+    function saveStudyNotes() {
+      const area = document.getElementById('studyNotesArea');
+      if (area) localStorage.setItem('mk_tv_study_notes', area.value);
+    }
+
+    function downloadStudyNotes() {
+      const text = document.getElementById('studyNotesArea')?.value || '';
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Manish_Kaushik_TV_Study_Notes.txt';
+      a.click();
+    }
+
+    /* =========================================================================
+       8. BACKGROUND BULK LIVE CHANNELS & FM RADIO LOADER (5,000+ STREAMS)
+       ========================================================================= */
+    async function fetchBackgroundStreams(force = false) {
+      const bgBadge = document.getElementById('bgFetchBadge');
+      const hdrBadge = document.getElementById('headerTotalBadge');
+      if (bgBadge) bgBadge.textContent = '⏳ Loading 5,000+ Channels...';
+
+      const feeds = [
+        { url: 'https://iptv-org.github.io/iptv/languages/hin.m3u', section: 'Live TV', lang: 'Hindi', country: 'IN' },
+        { url: 'https://iptv-org.github.io/iptv/countries/in.m3u', section: 'Live TV', lang: 'Hindi', country: 'IN' },
+        { url: 'https://iptv-org.github.io/iptv/categories/documentary.m3u', section: 'Discovery & History', lang: 'Hindi', country: 'INTL' },
+        { url: 'https://iptv-org.github.io/iptv/categories/science.m3u', section: 'Discovery & History', lang: 'Hindi', country: 'INTL' },
+        { url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', section: 'Cartoons & Kids', lang: 'Hindi', country: 'INTL' },
+        { url: 'https://iptv-org.github.io/iptv/categories/animation.m3u', section: 'Cartoons & Kids', lang: 'Hindi', country: 'INTL' },
+        { url: 'https://iptv-org.github.io/iptv/index.m3u', section: 'Live TV', lang: 'Other', country: 'INTL' }
+      ];
+
+      const seenUrls = new Set(allItems.map(i => i.url));
+      let addedCount = 0;
+
+      for (const feed of feeds) {
+        try {
+          const resp = await fetch(feed.url);
+          if (!resp.ok) continue;
+          const text = await resp.text();
+          const parsed = parseM3uPlaylist(text, feed.section, feed.lang, feed.country);
+          for (const ch of parsed) {
+            if (!seenUrls.has(ch.url)) {
+              seenUrls.add(ch.url);
+              allItems.push(ch);
+              addedCount++;
+            }
+          }
+          if (hdrBadge) hdrBadge.textContent = `📡 ${allItems.length.toLocaleString()} Channels Live`;
+          applyFilters();
+        } catch (e) {}
+      }
+
+      // Also load live FM stations from Radio Browser API
+      await fetchRadioBrowserStations(seenUrls);
+
+      if (bgBadge) bgBadge.textContent = `✅ ${allItems.length.toLocaleString()} Total`;
+      if (hdrBadge) hdrBadge.textContent = `📡 ${allItems.length.toLocaleString()} Channels Live`;
+      if (force) showToast(`✅ कुल ${allItems.length.toLocaleString()} लाइव चैनल्स लोड हो गए!`, 'success');
+    }
+
+    function parseM3uPlaylist(m3uText, defaultSection = 'Live TV', defaultLang = 'Hindi', defaultCountry = 'IN') {
+      const lines = m3uText.split(/\r?\n/);
+      const results = [];
+      let currentMeta = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        if (line.startsWith('#EXTINF:')) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const langMatch = line.match(/tvg-language="([^"]*)"/i);
+          const commaIdx = line.lastIndexOf(',');
+          const rawName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'Live Channel';
+          const rawLang = langMatch ? langMatch[1].split(';')[0].trim() : defaultLang;
+          const rawGroup = groupMatch ? groupMatch[1].split(';')[0].trim() : 'General';
+
+          // Skip English channels per user preference
+          if (/english/i.test(rawLang) || /\(english\)|\[english\]/i.test(rawName)) {
+            currentMeta = null;
+            continue;
+          }
+
+          let mappedSection = defaultSection;
+          if (/documentary|history|science|nature|wildlife/i.test(rawGroup + ' ' + rawName)) mappedSection = 'Discovery & History';
+          else if (/kids|cartoon|animation/i.test(rawGroup + ' ' + rawName)) mappedSection = 'Cartoons & Kids';
+          else if (/education|edu|gyan/i.test(rawGroup + ' ' + rawName)) mappedSection = 'Education';
+
+          currentMeta = {
+            name: rawName,
+            logo: logoMatch ? logoMatch[1] : '',
+            subCategory: rawGroup || 'General',
+            language: rawLang || defaultLang,
+            section: mappedSection,
+            country: defaultCountry
+          };
+        } else if (!line.startsWith('#') && currentMeta) {
+          if (/^https?:\/\//i.test(line)) {
+            results.push({
+              id: 'm3u-' + Math.random().toString(36).slice(2, 10),
+              ...currentMeta,
+              type: 'hls',
+              url: line
+            });
+          }
+          currentMeta = null;
+        }
+      }
+      return results;
+    }
+
+    async function fetchRadioBrowserStations(seenUrls) {
+      try {
+        const resp = await fetch('https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/IN?limit=150&hidebroken=true');
+        if (!resp.ok) return;
+        const list = await resp.json();
+        for (const st of list) {
+          const u = st.url_resolved || st.url;
+          if (!u || seenUrls.has(u)) continue;
+          seenUrls.add(u);
+          allItems.push({
+            id: 'fm-' + (st.stationuuid || Math.random().toString(36).slice(2, 9)),
+            name: st.name || 'Indian FM Radio',
+            section: 'FM Radio',
+            subCategory: 'Bollywood & Hindi',
+            language: /hindi/i.test(st.language || '') ? 'Hindi' : (st.language || 'Hindi'),
+            country: 'IN',
+            type: 'audio',
+            url: u,
+            logo: st.favicon || 'https://placehold.co/80x80/78350f/fbbf24?text=FM'
+          });
+        }
+        applyFilters();
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       9. LOCAL VIDEO SERVER & CUSTOM STREAM / M3U IMPORTER
+       ========================================================================= */
+    function openAddModal() {
+      const m = document.getElementById('addModal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const m = document.getElementById('addModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function addCustomSingleStream() {
+      const name = document.getElementById('customNameInput')?.value.trim();
+      const url = document.getElementById('customUrlInput')?.value.trim();
+      const section = document.getElementById('customSectionSelect')?.value || 'Live TV';
+      const language = document.getElementById('customLangSelect')?.value || 'Hindi';
+
+      if (!name || !url) return showToast('कृपया नाम और लिंक दोनों भरें', 'error');
+
+      const isEmbed = /youtube\.com|youtu\.be|drive\.google\.com|archive\.org\/embed/i.test(url);
+      const isAudio = section === 'FM Radio' || /\.(mp3|aac|ogg)(\?|$)/i.test(url);
+      const newItem = {
+        id: 'custom-' + Date.now(),
+        name,
+        section,
+        subCategory: 'Custom',
+        language,
+        country: 'IN',
+        type: isAudio ? 'audio' : (isEmbed ? 'embed' : 'hls'),
+        url,
+        logo: 'https://placehold.co/80x80/141b2d/f59e0b?text=Custom'
+      };
+
+      allItems.unshift(newItem);
+      const saved = JSON.parse(localStorage.getItem('mk_tv_custom_items') || '[]');
+      saved.unshift(newItem);
+      localStorage.setItem('mk_tv_custom_items', JSON.stringify(saved));
+
+      closeAddModal();
+      switchMode(section);
+      playItem(newItem);
+      showToast('✅ नया स्ट्रीम जुड़ गया और चल रहा है!', 'success');
+    }
+
+    function handleLocalVideoUpload(files) {
+      if (!files || !files.length) return;
+      let firstAdded = null;
+      Array.from(files).forEach(file => {
+        const blobUrl = URL.createObjectURL(file);
+        const item = {
+          id: 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name: `📁 ${file.name}`,
+          section: activeMode === 'Free Books' || activeMode === 'Mega Hub' ? 'Education' : activeMode,
+          subCategory: 'Local Server',
+          language: 'Hindi',
+          country: 'IN',
+          type: 'hls',
+          url: blobUrl,
+          logo: 'https://placehold.co/80x80/065f46/a7f3d0?text=LOCAL'
+        };
+        allItems.unshift(item);
+        if (!firstAdded) firstAdded = item;
+      });
+      if (firstAdded) {
+        switchMode(firstAdded.section);
+        playItem(firstAdded);
+        showToast(`🎬 ${files.length} लोकल वीडियो सर्वर में जुड़ गए!`, 'success');
+      }
+    }
+
+    async function importM3uFromUrl() {
+      const url = document.getElementById('m3uUrlInput')?.value.trim();
+      if (!url) return;
+      try {
+        const resp = await fetch(url);
+        const text = await resp.text();
+        const items = parseM3uPlaylist(text, 'Live TV', 'Hindi', 'IN');
+        allItems = [...items, ...allItems];
+        closeAddModal();
+        applyFilters();
+        showToast(`✅ ${items.length} चैनल्स इम्पोर्ट हो गए!`, 'success');
+      } catch (e) {
+        showToast('M3U URL लोड नहीं हो सका', 'error');
+      }
+    }
+
+    function importM3uFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const items = parseM3uPlaylist(e.target.result || '', 'Live TV', 'Hindi', 'IN');
+        allItems = [...items, ...allItems];
+        closeAddModal();
+        applyFilters();
+        showToast(`✅ फाइल से ${items.length} चैनल्स इम्पोर्ट हो गए!`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       10. OLD MOVIES FINDER (GOOGLE & ARCHIVE)
+       ========================================================================= */
+    function searchOldMovie(platform) {
+      const q = (document.getElementById('oldMovieQueryInput')?.value || '').trim();
+      if (!q) return showToast('कृपया फिल्म का नाम लिखें', 'error');
+      if (platform === 'archive') {
+        document.getElementById('archiveVideoQueryInput').value = q + ' full movie';
+        switchPlayerServer(3);
+      } else if (platform === 'google') {
+        window.open(`https://www.google.com/search?tbm=vid&q=${encodeURIComponent(q + ' full old movie')}`, '_blank', 'noopener');
+      } else {
+        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' full old hindi movie')}`, '_blank', 'noopener');
+      }
+    }
+
+    /* =========================================================================
+       11. FREE BOOKS LIBRARY & IN-APP READER
+       ========================================================================= */
+    const CURATED_BOOKS = [
+      { id: 'bk-chanakya', title: 'चाणक्य नीति (Chanakya Niti — संपूर्ण)', author: 'आचार्य चाणक्य', lang: 'Hindi', category: 'नीति एवं दर्शन', mode: 'embed', url: 'https://archive.org/embed/ChanakyaNitiHindi' },
+      { id: 'bk-constitution', title: 'भारत का संविधान (Constitution of India)', author: 'भारत सरकार', lang: 'Hindi', category: 'राजव्यवस्था / UPSC', mode: 'embed', url: 'https://archive.org/embed/ConstitutionOfIndiaHindi' },
+      { id: 'bk-panchatantra', title: 'पंचतंत्र की कहानियां (Panchatantra)', author: 'पंडित विष्णु शर्मा', lang: 'Hindi', category: 'साहित्य', mode: 'embed', url: 'https://archive.org/embed/PanchatantraHindi' },
+      { id: 'bk-godan', title: 'गोदान (Godaan — मुंशी प्रेमचंद)', author: 'मुंशी प्रेमचंद', lang: 'Hindi', category: 'उपन्यास', mode: 'embed', url: 'https://archive.org/embed/GodaanPremchand' },
+      { id: 'bk-discovery-india', title: 'The Discovery of India (भारत एक खोज)', author: 'जवाहरलाल नेहरू', lang: 'English', category: 'History', mode: 'embed', url: 'https://archive.org/embed/DiscoveryOfIndia' },
+      { id: 'bk-vedic-math', title: 'वैदिक गणित (Vedic Mathematics)', author: 'स्वामी भारती कृष्ण तीर्थ', lang: 'Hindi', category: 'गणित / Exams', mode: 'embed', url: 'https://archive.org/embed/VedicMathematics_201808' },
+      { id: 'bk-python', title: 'Think Python — Complete Programming Book', author: 'Allen B. Downey', lang: 'English', category: 'Computer Science', mode: 'embed', url: 'https://archive.org/embed/thinkpython2' },
+      { id: 'bk-c-prog', title: 'The C Programming Language (ANSI C)', author: 'Kernighan & Ritchie', lang: 'English', category: 'Computer Science', mode: 'embed', url: 'https://archive.org/embed/TheCProgrammingLanguageFirstEdition' }
+    ];
+    let displayedBooks = [...CURATED_BOOKS];
+
+    function renderBooksGrid() {
+      const grid = document.getElementById('booksGrid');
+      if (!grid) return;
+      grid.innerHTML = displayedBooks.map(b => `
+        <div class="bg-obsidian-900 border border-slate-800 hover:border-amber-400/60 rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-[10px] font-bold text-amber-300 mb-1.5">
+              <span>${escapeHTML(b.category)}</span>
+              <span class="px-2 py-0.5 rounded bg-obsidian-950 border border-slate-800">${escapeHTML(b.lang)}</span>
+            </div>
+            <h3 class="text-sm font-extrabold text-white line-clamp-2">${escapeHTML(b.title)}</h3>
+            <p class="text-xs text-slate-400 mt-1">लेखक: ${escapeHTML(b.author)}</p>
+          </div>
+          <button onclick="openBookInReader('${escapeHTML(b.id)}')" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+            📖 इसी ऐप में पढ़ें (Open Reader)
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function openBookInReader(bookId) {
+      const book = displayedBooks.find(b => b.id === bookId);
+      if (!book) return;
+      document.getElementById('booksLibraryView').classList.add('hidden');
+      const rView = document.getElementById('bookReaderView');
+      rView.classList.remove('hidden');
+      rView.classList.add('flex');
+
+      document.getElementById('readerBookTitle').textContent = book.title;
+      document.getElementById('readerBookMeta').textContent = `${book.author} • ${book.lang}`;
+
+      const iframe = document.getElementById('bookIframeReader');
+      const txtDiv = document.getElementById('bookTextReader');
+      const txtCtrls = document.getElementById('readerTextControls');
+
+      if (book.mode === 'text') {
+        iframe.classList.add('hidden');
+        txtDiv.classList.remove('hidden');
+        txtCtrls.classList.remove('hidden');
+        txtCtrls.classList.add('flex');
+        txtDiv.textContent = book.content || '';
+      } else {
+        txtDiv.classList.add('hidden');
+        txtCtrls.classList.add('hidden');
+        iframe.classList.remove('hidden');
+        iframe.src = sanitizeUrl(book.url);
+      }
+    }
+
+    function closeBookReader() {
+      document.getElementById('bookIframeReader').src = 'about:blank';
+      document.getElementById('bookReaderView').classList.add('hidden');
+      document.getElementById('bookReaderView').classList.remove('flex');
+      document.getElementById('booksLibraryView').classList.remove('hidden');
+    }
+
+    async function searchArchiveBooks() {
+      const q = document.getElementById('bookArchiveSearchInput')?.value.trim();
+      if (!q) return;
+      const grid = document.getElementById('booksGrid');
+      grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-amber-300">⏳ Internet Archive से किताबें खोजी जा रही हैं...</div>`;
+      try {
+        const resp = await fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(texts)&fl[]=identifier,title,creator,language&rows=16&page=1&output=json`);
+        const data = await resp.json();
+        const docs = data?.response?.docs || [];
+        displayedBooks = docs.map(d => ({
+          id: 'arc-bk-' + d.identifier,
+          title: d.title || d.identifier,
+          author: Array.isArray(d.creator) ? d.creator[0] : (d.creator || 'Open Archive'),
+          lang: Array.isArray(d.language) ? d.language[0] : (d.language || 'Hindi/English'),
+          category: 'Internet Archive',
+          mode: 'embed',
+          url: `https://archive.org/embed/${encodeURIComponent(d.identifier)}`
+        }));
+        document.getElementById('resetBooksBtn')?.classList.remove('hidden');
+        renderBooksGrid();
+      } catch (e) {
+        showToast('किताब खोजने में त्रुटि हुई', 'error');
+      }
+    }
+
+    function resetBooksToCurated() {
+      displayedBooks = [...CURATED_BOOKS];
+      document.getElementById('resetBooksBtn')?.classList.add('hidden');
+      renderBooksGrid();
+    }
+
+    function handleLocalBookUpload(files) {
+      const file = files?.[0];
+      if (!file) return;
+      if (file.name.toLowerCase().endsWith('.txt')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const bk = { id: 'loc-txt-' + Date.now(), title: file.name, author: 'Local File', lang: 'Text', category: 'Uploaded', mode: 'text', content: e.target.result || '' };
+          displayedBooks.unshift(bk);
+          renderBooksGrid();
+          openBookInReader(bk.id);
+        };
+        reader.readAsText(file);
+      } else {
+        const url = URL.createObjectURL(file);
+        const bk = { id: 'loc-pdf-' + Date.now(), title: file.name, author: 'Local PDF', lang: 'PDF', category: 'Uploaded', mode: 'embed', url };
+        displayedBooks.unshift(bk);
+        renderBooksGrid();
+        openBookInReader(bk.id);
+      }
+    }
+
+    function setReaderTheme(theme) {
+      const div = document.getElementById('bookTextReader');
+      if (!div) return;
+      div.classList.remove('reader-theme-dark', 'reader-theme-sepia', 'reader-theme-light');
+      div.classList.add('reader-theme-' + theme);
+    }
+
+    function changeReaderFontSize(delta) {
+      const div = document.getElementById('bookTextReader');
+      if (!div) return;
+      const cur = parseInt(div.style.fontSize || '17', 10);
+      div.style.fontSize = Math.max(12, Math.min(30, cur + delta)) + 'px';
+    }
+
+    function toggleReaderFullscreen() {
+      const st = document.getElementById('bookReaderStage');
+      if (!st) return;
+      if (!document.fullscreenElement) st.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    /* =========================================================================
+       12. 7+ OPEN-ACCESS SITES E-LIBRARY AGGREGATOR HUB
+       ========================================================================= */
+    const MEGA_TOPICS = ['Python', 'C Programming', 'Indian History', 'Constitution of India', 'General Science', 'Physics', 'Hindi Sahitya', 'Economics'];
+    const MEGA_SOURCES = ['ALL', 'Internet Archive', 'Open Library', 'Project Gutenberg', 'Wikibooks', 'DOAB Books', 'Wikimedia Commons', 'NPTEL / OCW'];
+    let megaSelectedTopic = 'Python';
+    let megaSelectedSource = 'ALL';
+    let megaAllResults = [];
+
+    function initMegaHub() {
+      const tChips = document.getElementById('megaTopicChips');
+      const sTabs = document.getElementById('megaSourceTabs');
+      const pGrid = document.getElementById('megaPortalsGrid');
+      const inp = document.getElementById('megaHubSearchInput');
+      if (inp && !inp.value) inp.value = megaSelectedTopic;
+
+      if (tChips) {
+        tChips.innerHTML = MEGA_TOPICS.map(t => `
+          <button onclick="document.getElementById('megaHubSearchInput').value='${t}';runMegaHubSearch();" class="shrink-0 px-3 py-1 rounded-lg bg-obsidian-950 hover:bg-amber-500 hover:text-slate-950 border border-slate-800 text-[11px] font-bold text-slate-300 transition">${t}</button>
+        `).join('');
+      }
+      if (sTabs) {
+        sTabs.innerHTML = MEGA_SOURCES.map(s => `
+          <button onclick="megaSelectedSource='${s}';initMegaHub();renderMegaHubResults();" class="shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold transition ${
+            megaSelectedSource === s ? 'bg-amber-500 text-slate-950' : 'bg-obsidian-950 border border-slate-800 text-slate-300'
+          }">${s}</button>
+        `).join('');
+      }
+      if (pGrid) {
+        pGrid.innerHTML = MEGA_SOURCES.filter(s => s !== 'ALL').map(s => `
+          <button onclick="megaSelectedSource='${s}';initMegaHub();renderMegaHubResults();" class="p-2 rounded-xl bg-obsidian-950 hover:border-amber-400 border border-slate-800 text-[11px] font-bold text-slate-200 text-center truncate">${s}</button>
+        `).join('');
+      }
+      if (!megaAllResults.length) runMegaHubSearch();
+    }
+
+    async function runMegaHubSearch() {
+      const topic = (document.getElementById('megaHubSearchInput')?.value || 'Python').trim();
+      megaSelectedTopic = topic;
+      const lbl = document.getElementById('megaPortalTopicLabel');
+      if (lbl) lbl.textContent = topic;
+
+      const loader = document.getElementById('megaHubLoading');
+      loader?.classList.remove('hidden');
+      loader?.classList.add('flex');
+
+      const results = [];
+      try {
+        const [arcTexts, arcVids, openLib, wikiBooks] = await Promise.allSettled([
+          fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(topic)}+AND+mediatype:(texts)&fl[]=identifier,title,creator&rows=8&page=1&output=json`).then(r => r.json()),
+          fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(topic)}+AND+mediatype:(movies)&fl[]=identifier,title,creator&rows=6&page=1&output=json`).then(r => r.json()),
+          fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(topic)}&limit=8`).then(r => r.json()),
+          fetch(`https://en.wikibooks.org/w/api.php?action=opensearch&search=${encodeURIComponent(topic)}&limit=6&format=json&origin=*`).then(r => r.json())
+        ]);
+
+        if (arcTexts.status === 'fulfilled') {
+          (arcTexts.value?.response?.docs || []).forEach(d => results.push({
+            id: 'mh-at-' + d.identifier,
+            title: d.title || d.identifier,
+            source: 'Internet Archive',
+            format: 'BOOK',
+            language: 'English',
+            openMode: 'book',
+            url: `https://archive.org/embed/${encodeURIComponent(d.identifier)}`
+          }));
+        }
+        if (arcVids.status === 'fulfilled') {
+          (arcVids.value?.response?.docs || []).forEach(d => results.push({
+            id: 'mh-av-' + d.identifier,
+            title: d.title || d.identifier,
+            source: 'Internet Archive',
+            format: 'VIDEO',
+            language: 'English',
+            openMode: 'video',
+            url: `https://archive.org/embed/${encodeURIComponent(d.identifier)}`
+          }));
+        }
+        if (openLib.status === 'fulfilled') {
+          (openLib.value?.docs || []).forEach(d => {
+            const ia = Array.isArray(d.ia) ? d.ia[0] : null;
+            if (ia) {
+              results.push({
+                id: 'mh-ol-' + ia,
+                title: d.title || topic,
+                source: 'Open Library',
+                format: 'BOOK',
+                language: 'English',
+                openMode: 'book',
+                url: `https://archive.org/embed/${encodeURIComponent(ia)}`
+              });
+            }
+          });
+        }
+        if (wikiBooks.status === 'fulfilled' && Array.isArray(wikiBooks.value)) {
+          const titles = wikiBooks.value[1] || [];
+          const links = wikiBooks.value[3] || [];
+          titles.forEach((t, idx) => results.push({
+            id: 'mh-wb-' + idx,
+            title: t,
+            source: 'Wikibooks',
+            format: 'STUDY',
+            language: 'English',
+            openMode: 'book',
+            url: links[idx] || `https://en.wikibooks.org/wiki/${encodeURIComponent(t)}`
+          }));
+        }
+      } catch (e) {}
+
+      megaAllResults = results;
+      loader?.classList.add('hidden');
+      loader?.classList.remove('flex');
+      const totBadge = document.getElementById('megaHubTotalBadge');
+      if (totBadge) totBadge.textContent = `${results.length} Resources Found`;
+      renderMegaHubResults();
+    }
+
+    function renderMegaHubResults() {
+      const grid = document.getElementById('megaApiResultsGrid');
+      const countLbl = document.getElementById('megaApiCountLabel');
+      if (!grid) return;
+
+      const langF = document.getElementById('megaLangFilter')?.value || 'ALL';
+      const fmtF = document.getElementById('megaFormatFilter')?.value || 'ALL';
+
+      const list = megaAllResults.filter(r => {
+        if (megaSelectedSource !== 'ALL' && r.source !== megaSelectedSource) return false;
+        if (langF !== 'ALL' && r.language !== langF) return false;
+        if (fmtF !== 'ALL' && r.format !== fmtF) return false;
+        return true;
+      });
+
+      if (countLbl) countLbl.textContent = `Showing ${list.length} items for "${megaSelectedTopic}"`;
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-obsidian-900 rounded-2xl border border-slate-800">इस फ़िल्टर में कोई परिणाम नहीं मिला। "ALL" चुनकर देखें।</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((item, idx) => `
+        <div class="bg-obsidian-900 border border-slate-800 hover:border-amber-400/60 rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+          <div>
+            <div class="flex items-center justify-between text-[10px] font-bold mb-1.5">
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">${escapeHTML(item.source)}</span>
+              <span class="text-slate-400">${escapeHTML(item.format)}</span>
+            </div>
+            <h4 class="text-xs sm:text-sm font-extrabold text-white line-clamp-2">${escapeHTML(item.title)}</h4>
+          </div>
+          <button onclick="openMegaHubItem(${idx})" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+            ${item.openMode === 'video' ? '🎬 वीडियो चलाएं (In-App)' : '📖 इन-ऐप खोलें (Read)'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function openMegaHubItem(idx) {
+      const langF = document.getElementById('megaLangFilter')?.value || 'ALL';
+      const fmtF = document.getElementById('megaFormatFilter')?.value || 'ALL';
+      const list = megaAllResults.filter(r => {
+        if (megaSelectedSource !== 'ALL' && r.source !== megaSelectedSource) return false;
+        if (langF !== 'ALL' && r.language !== langF) return false;
+        if (fmtF !== 'ALL' && r.format !== fmtF) return false;
+        return true;
+      });
+      const item = list[idx];
+      if (!item) return;
+
+      if (item.openMode === 'video') {
+        const vidItem = {
+          id: item.id,
+          name: item.title,
+          section: 'Education',
+          subCategory: item.source,
+          language: item.language,
+          country: 'INTL',
+          type: 'embed',
+          url: item.url,
+          logo: 'https://placehold.co/80x80/141b2d/f59e0b?text=EDU'
+        };
+        allItems.unshift(vidItem);
+        switchMode('Education');
+        playItem(vidItem);
+      } else {
+        const bk = { id: item.id, title: item.title, author: item.source, lang: item.language, category: item.source, mode: 'embed', url: item.url };
+        displayedBooks.unshift(bk);
+        switchMode('Free Books');
+        openBookInReader(bk.id);
+      }
+    }
+
+    /* =========================================================================
+       13. KEYBOARD SHORTCUTS & MASTER APP INITIALIZATION
+       ========================================================================= */
+    document.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === '/') {
+        e.preventDefault();
+        document.getElementById('playlistSearchInput')?.focus();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        nextChannel();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        prevChannel();
+      } else if (e.key.toLowerCase() === 'm') {
+        toggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === 't') {
+        toggleTheaterMode();
+      }
+    });
+
+    function initApp() {
+      const savedCustom = JSON.parse(localStorage.getItem('mk_tv_custom_items') || '[]');
+      allItems = [...savedCustom, ...CURATED_MEDIA_ITEMS];
+
+      const savedNotes = localStorage.getItem('mk_tv_study_notes');
+      const notesEl = document.getElementById('studyNotesArea');
+      if (notesEl && savedNotes) notesEl.value = savedNotes;
+
+      renderTopTabs();
+      initLanguageControls();
+      renderSubCategoryPills();
+      applyFilters();
+
+      if (filteredItems.length) {
+        playItem(filteredItems[0]);
+      }
+
+      if (window.lucide) lucide.createIcons();
+      fetchBackgroundStreams(false);
+    }
+
     /* =========================================================================
        14. MULTI-USER ACCESS CONTROL, STEALTH ADMIN VAULT & LIVE FIREBASE SYNC
        ========================================================================= */
@@ -1339,89 +2775,55 @@
       e.preventDefault();
       if (checkLoginLockout()) return;
 
-      // Double-check Firebase so nobody can overwrite an already-locked vault
-      const existingVault = await fetchAdminVaultFromFirebase();
-      if (existingVault && existingVault.locked) {
-        showToast('🔒 एडमिन वॉल्ट पहले से लॉक है। कृपया लॉगिन करें।', 'error');
-        await switchAuthTab('admin');
-        return;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const origBtnText = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '⏳ वॉल्ट लॉक हो रहा है...';
       }
 
-      const rawId = document.getElementById('setupAdminIdInput').value.trim().toLowerCase();
-      const pass1 = document.getElementById('setupAdminPassInput').value;
-      const pass2 = document.getElementById('setupAdminPassConfirmInput').value;
+      try {
+        // Double-check Firebase so nobody can overwrite an already-locked vault
+        const existingVault = await fetchAdminVaultFromFirebase();
+        if (existingVault && existingVault.locked) {
+          showToast('🔒 एडमिन वॉल्ट पहले से लॉक है। कृपया लॉगिन करें।', 'error');
+          await switchAuthTab('admin');
+          return;
+        }
 
-      if (rawId.length < 3) {
-        return showToast('Admin ID कम से कम 3 अक्षरों का होना चाहिए', 'error');
-      }
-      if (pass1.length < 6) {
-        return showToast('Master Password कम से कम 6 अक्षरों का होना चाहिए', 'error');
-      }
-      if (pass1 !== pass2) {
-        return showToast('❌ दोनों पासवर्ड आपस में मेल नहीं खा रहे हैं!', 'error');
-      }
+        const rawId = document.getElementById('setupAdminIdInput').value.trim().toLowerCase();
+        const pass1 = document.getElementById('setupAdminPassInput').value;
+        const pass2 = document.getElementById('setupAdminPassConfirmInput').value;
 
-      const salt = generateCryptoSalt(16);
-      const passwordHash = await computeSaltedAdminHash(salt, pass1);
-      const vaultObj = {
-        adminId: rawId,
-        salt,
-        passwordHash,
-        locked: true,
-        createdAt: Date.now()
-      };
+        if (rawId.length < 3) {
+          showToast('Admin ID कम से कम 3 अक्षरों का होना चाहिए', 'error');
+          return;
+        }
+        if (pass1.length < 6) {
+          showToast('Master Password कम से कम 6 अक्षरों का होना चाहिए', 'error');
+          return;
+        }
+        if (pass1 !== pass2) {
+          showToast('❌ दोनों पासवर्ड आपस में मेल नहीं खा रहे हैं!', 'error');
+          return;
+        }
 
-      await saveAdminVaultToFirebase(vaultObj);
+        const salt = generateCryptoSalt(16);
+        const passwordHash = await computeSaltedAdminHash(salt, pass1);
+        const vaultObj = {
+          adminId: rawId,
+          salt,
+          passwordHash,
+          locked: true,
+          createdAt: Date.now()
+        };
 
-      // Clear form inputs immediately
-      document.getElementById('setupAdminIdInput').value = '';
-      document.getElementById('setupAdminPassInput').value = '';
-      document.getElementById('setupAdminPassConfirmInput').value = '';
+        const savedRemote = await saveAdminVaultToFirebase(vaultObj);
 
-      const adminObj = {
-        userId: 'admin-manish',
-        fullName: 'Manish Kaushik (Admin)',
-        role: 'admin',
-        status: 'active',
-        online: true,
-        inviteCode: 'MASTER-ADMIN',
-        device: getDeviceSummary(),
-        loginCount: 1,
-        lastSeen: Date.now(),
-        currentChannel: currentItem ? currentItem.name : 'Admin Console',
-        watching: currentItem ? currentItem.name : 'Admin Console'
-      };
-
-      trackedUsersMap[adminObj.userId] = adminObj;
-      saveLocalUsersStore(trackedUsersMap);
-      await syncUserToFirebase(adminObj);
-      appendAuditLog('ADMIN_VAULT_CREATED', 'Master Admin', 'मास्टर एडमिन वॉल्ट (Salted SHA-256) सेट और लॉक किया गया', 'success');
-      activateAuthenticatedSession(adminObj);
-      showToast('🔒 आपका मास्टर एडमिन वॉल्ट सुरक्षित रूप से लॉक हो गया है!', 'success');
-    }
-
-    async function handleAdminAuthSubmit(e) {
-      e.preventDefault();
-      if (checkLoginLockout()) return;
-
-      const idVal = document.getElementById('adminIdInput').value.trim().toLowerCase();
-      const passVal = document.getElementById('adminPassInput').value;
-
-      const vault = await fetchAdminVaultFromFirebase();
-      if (!vault || !vault.locked) {
-        await switchAuthTab('admin');
-        return;
-      }
-
-      const enteredHash = await computeSaltedAdminHash(vault.salt, passVal);
-
-      // Clear password field immediately after hashing
-      document.getElementById('adminPassInput').value = '';
-
-      if (idVal === vault.adminId && enteredHash === vault.passwordHash) {
-        document.getElementById('adminIdInput').value = '';
-        failedLoginAttempts = 0;
-        localStorage.setItem('mk_tv_failed_attempts', '0');
+        // Clear form inputs immediately
+        document.getElementById('setupAdminIdInput').value = '';
+        document.getElementById('setupAdminPassInput').value = '';
+        document.getElementById('setupAdminPassConfirmInput').value = '';
 
         const adminObj = {
           userId: 'admin-manish',
@@ -1431,7 +2833,7 @@
           online: true,
           inviteCode: 'MASTER-ADMIN',
           device: getDeviceSummary(),
-          loginCount: (trackedUsersMap['admin-manish']?.loginCount || 0) + 1,
+          loginCount: 1,
           lastSeen: Date.now(),
           currentChannel: currentItem ? currentItem.name : 'Admin Console',
           watching: currentItem ? currentItem.name : 'Admin Console'
@@ -1440,12 +2842,81 @@
         trackedUsersMap[adminObj.userId] = adminObj;
         saveLocalUsersStore(trackedUsersMap);
         await syncUserToFirebase(adminObj);
-        appendAuditLog('ADMIN_LOGIN', 'Master Admin', 'एडमिन ने सफलतापूर्वक लॉगिन किया', 'success');
+        appendAuditLog('ADMIN_VAULT_CREATED', 'Master Admin', 'मास्टर एडमिन वॉल्ट (Salted SHA-256) सेट और लॉक किया गया', 'success');
         activateAuthenticatedSession(adminObj);
-        showToast('👑 स्वागत है एडमिन मनीष कौशिक!', 'success');
-      } else {
-        recordFailedAttempt('Admin Login Attempt');
-        showToast('❌ गलत एडमिन ID या पासवर्ड!', 'error');
+        showToast(savedRemote ? '🔒 आपका मास्टर एडमिन वॉल्ट Firebase में लॉक हो गया है!' : '🔒 एडमिन वॉल्ट लोकल लॉक हो गया (Firebase Rules चेक करें)', 'success');
+      } catch (err) {
+        showToast('❌ लॉगिन सेटअप में त्रुटि: ' + (err?.message || 'Unknown error'), 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origBtnText;
+        }
+      }
+    }
+
+    async function handleAdminAuthSubmit(e) {
+      e.preventDefault();
+      if (checkLoginLockout()) return;
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const origBtnText = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '⏳ सत्यापन हो रहा है...';
+      }
+
+      try {
+        const idVal = document.getElementById('adminIdInput').value.trim().toLowerCase();
+        const passVal = document.getElementById('adminPassInput').value;
+
+        const vault = await fetchAdminVaultFromFirebase();
+        if (!vault || !vault.locked) {
+          await switchAuthTab('admin');
+          return;
+        }
+
+        const enteredHash = await computeSaltedAdminHash(vault.salt, passVal);
+
+        // Clear password field immediately after hashing
+        document.getElementById('adminPassInput').value = '';
+
+        if (idVal === vault.adminId && enteredHash === vault.passwordHash) {
+          document.getElementById('adminIdInput').value = '';
+          failedLoginAttempts = 0;
+          localStorage.setItem('mk_tv_failed_attempts', '0');
+
+          const adminObj = {
+            userId: 'admin-manish',
+            fullName: 'Manish Kaushik (Admin)',
+            role: 'admin',
+            status: 'active',
+            online: true,
+            inviteCode: 'MASTER-ADMIN',
+            device: getDeviceSummary(),
+            loginCount: (trackedUsersMap['admin-manish']?.loginCount || 0) + 1,
+            lastSeen: Date.now(),
+            currentChannel: currentItem ? currentItem.name : 'Admin Console',
+            watching: currentItem ? currentItem.name : 'Admin Console'
+          };
+
+          trackedUsersMap[adminObj.userId] = adminObj;
+          saveLocalUsersStore(trackedUsersMap);
+          await syncUserToFirebase(adminObj);
+          appendAuditLog('ADMIN_LOGIN', 'Master Admin', 'एडमिन ने सफलतापूर्वक लॉगिन किया', 'success');
+          activateAuthenticatedSession(adminObj);
+          showToast('👑 स्वागत है एडमिन मनीष कौशिक!', 'success');
+        } else {
+          recordFailedAttempt('Admin Login Attempt');
+          showToast('❌ गलत एडमिन ID या पासवर्ड!', 'error');
+        }
+      } catch (err) {
+        showToast('❌ एडमिन लॉगिन त्रुटि: ' + (err?.message || 'Error'), 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origBtnText;
+        }
       }
     }
 
@@ -1940,6 +3411,12 @@
         showToast('⚠️ पासवर्ड लोकल सेव हुआ है — इंटरनेट/Firebase चेक करें', 'error');
       }
     }
+
+    // Boot both the TV/Library Engine and the Security/Auth Gate on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      initSecurityAndAuthSystem();
+    });
   </script>
 </body>
 </html>
