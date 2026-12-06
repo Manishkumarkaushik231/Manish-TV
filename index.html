@@ -39,15 +39,6 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 
-  <!-- Firebase SDK (For Multi-Device Live User Tracking on GitHub Pages) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    window._fbSDK = { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection };
-    if (typeof window._initCloudSync === 'function') window._initCloudSync();
-  </script>
-
   <!-- Fallback & Custom Pro Styles -->
   <style>
     :root {
@@ -103,7 +94,7 @@
     <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand Identity -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+        <div id="brandCrownTrigger" ondblclick="triggerStealthAdminGate()" title="मनीष कौशिक टीवी चैनल PRO" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0 cursor-pointer select-none">
           <i data-lucide="crown" class="w-5 h-5 text-slate-950 stroke-[2.4]"></i>
         </div>
         <div class="min-w-0">
@@ -587,11 +578,12 @@
   <!-- ==================== CYBERSECURITY LOGIN & INVITE ACCESS GATE ==================== -->
   <div id="authGateOverlay" class="fixed inset-0 z-50 bg-obsidian-950/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-md bg-obsidian-900 border border-amber-500/35 rounded-3xl shadow-2xl overflow-hidden my-auto">
-      <!-- Top Security Banner -->
+      <!-- Top Security Banner (Stealth Admin Trigger via Lock Icon) -->
       <div class="bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-emerald-500/20 px-5 py-3 border-b border-slate-800 flex items-center justify-between">
-        <span class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-          <i data-lucide="shield-check" class="w-4 h-4"></i> SHA-256 Encrypted &amp; XSS Protected
-        </span>
+        <button type="button" id="stealthAdminLockBtn" onclick="toggleStealthAdminMode()" title="Security Shield" class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5 hover:text-amber-300 transition cursor-pointer">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>SHA-256 Encrypted &amp; XSS Protected</span>
+        </button>
         <span id="authCloudBadge" class="px-2 py-0.5 rounded-full bg-obsidian-950 border border-slate-700 text-[10px] font-bold text-amber-300">
           Secure Gate
         </span>
@@ -600,44 +592,45 @@
       <div class="p-6 flex flex-col gap-4">
         <!-- Brand Header -->
         <div class="flex flex-col items-center text-center gap-1.5">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/25">
+          <div ondblclick="toggleStealthAdminMode()" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/25 cursor-pointer select-none">
             <i data-lucide="crown" class="w-7 h-7 text-slate-950 stroke-[2.4]"></i>
           </div>
           <h2 class="text-xl font-extrabold text-white mt-1">मनीष कौशिक टीवी चैनल</h2>
-          <p id="authInviteBanner" class="text-xs text-slate-400">आगे बढ़ने के लिए अपना यूज़र लॉगिन बनाएं या एडमिन लॉगिन करें</p>
+          <p id="authInviteBanner" class="text-xs text-slate-400">आगे बढ़ने के लिए अपना यूज़र लॉगिन करें</p>
         </div>
 
-        <!-- Role Switcher Tabs -->
-        <div class="grid grid-cols-2 gap-1.5 bg-obsidian-950 p-1 rounded-2xl border border-slate-800">
-          <button id="authTabUserBtn" onclick="switchAuthTab('user')" class="py-2 rounded-xl text-xs font-extrabold transition bg-amber-500 text-slate-950">
-            👤 यूज़र लॉगिन / जॉइन
-          </button>
-          <button id="authTabAdminBtn" onclick="switchAuthTab('admin')" class="py-2 rounded-xl text-xs font-bold transition text-slate-300 hover:text-amber-300">
-            👑 एडमिन (Manish)
+        <!-- Stealth Admin Indicator Bar (Shown ONLY when Stealth Admin Mode is activated) -->
+        <div id="stealthAdminModeBar" class="hidden items-center justify-between px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/40">
+          <span class="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span id="stealthAdminHeaderLabel">🔐 Master Admin Vault</span>
+          </span>
+          <button type="button" onclick="switchAuthTab('user')" class="px-2.5 py-1 rounded-lg bg-obsidian-950 hover:bg-slate-800 text-[11px] font-bold text-slate-300 border border-slate-700 transition">
+            ← यूज़र लॉगिन
           </button>
         </div>
 
         <!-- Lockout Warning -->
         <div id="authLockoutBanner" class="hidden px-3.5 py-2.5 rounded-xl bg-red-500/20 border border-red-500/40 text-xs font-bold text-red-300 text-center"></div>
 
-        <!-- FORM 1: USER LOGIN / INVITE REGISTRATION -->
+        <!-- FORM 1: USER LOGIN / INVITE REGISTRATION (Default Visible to All Regular Users) -->
         <form id="userLoginForm" onsubmit="handleUserAuthSubmit(event)" class="flex flex-col gap-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-300 mb-1">आपका पूरा नाम (Full Name) *</label>
-            <input id="loginUserFullName" type="text" required maxlength="40" placeholder="उदा. राहुल शर्मा" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+            <input id="loginUserFullName" type="text" required maxlength="40" autocomplete="off" placeholder="अपना नाम लिखें" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-300 mb-1">मोबाइल नंबर या यूज़र ID *</label>
-            <input id="loginUserIdInput" type="text" required maxlength="30" placeholder="उदा. 9876543210 या rahul01" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+            <input id="loginUserIdInput" type="text" required maxlength="30" autocomplete="off" placeholder="अपना मोबाइल नंबर या ID लिखें" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-bold text-slate-300 mb-1">पासवर्ड / PIN *</label>
-              <input id="loginUserPinInput" type="password" required maxlength="24" placeholder="अपना PIN बनाएं" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+              <input id="loginUserPinInput" type="password" required maxlength="24" autocomplete="new-password" placeholder="••••" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-300 mb-1">इनवाइट कोड (Optional)</label>
-              <input id="loginInviteCodeInput" type="text" maxlength="20" placeholder="MK-INVITE" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-amber-300 font-bold outline-none uppercase" />
+              <input id="loginInviteCodeInput" type="text" maxlength="20" autocomplete="off" placeholder="Invite Code" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-amber-300 font-bold outline-none uppercase" />
             </div>
           </div>
           <button type="submit" class="w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-amber-500/20 transition">
@@ -645,22 +638,49 @@
           </button>
         </form>
 
-        <!-- FORM 2: ADMIN LOGIN (MANISH KAUSHIK) -->
-        <form id="adminLoginForm" onsubmit="handleAdminAuthSubmit(event)" class="hidden flex-col gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-300 mb-1">Admin ID</label>
-            <input id="adminIdInput" type="text" required value="manish" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+        <!-- FORM 2A: ONE-TIME MASTER ADMIN VAULT SETUP (Shown ONLY if Firebase config/adminVault does NOT exist yet) -->
+        <form id="adminSetupForm" onsubmit="handleAdminVaultSetupSubmit(event)" class="hidden flex-col gap-3">
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 leading-relaxed">
+            <strong>🔐 मास्टर एडमिन रजिस्ट्रेशन (One-Time Setup):</strong> अभी तक कोई एडमिन पासवर्ड सेट नहीं है। अपना गुप्त Admin ID और मज़बूत पासवर्ड सेट करें — एक बार सेव होने के बाद यह स्क्रीन सभी के लिए स्थायी रूप से लॉक हो जाएगी।
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-300 mb-1">Admin Master Password</label>
-            <input id="adminPassInput" type="password" required placeholder="एडमिन पासवर्ड डालें" class="w-full bg-obsidian-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
-            <div class="flex items-center justify-between mt-1.5">
-              <span class="text-[10px] text-slate-400">Default: <code class="text-amber-300">Manish@2026</code></span>
-              <button type="button" onclick="fillDefaultAdminDemo()" class="text-[10px] font-bold text-emerald-400 hover:underline">Auto-Fill Admin</button>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">नया गुप्त Admin ID सेट करें *</label>
+            <input id="setupAdminIdInput" type="password" required minlength="3" maxlength="32" autocomplete="off" placeholder="••••••••" class="w-full bg-obsidian-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">नया Master Password सेट करें (कम से कम 6 अक्षर) *</label>
+            <div class="relative flex items-center">
+              <input id="setupAdminPassInput" type="password" required minlength="6" maxlength="64" autocomplete="new-password" placeholder="••••••••••••" class="w-full bg-obsidian-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white outline-none" />
+              <button type="button" onclick="togglePasswordEye('setupAdminPassInput', this)" class="absolute right-3 text-slate-400 hover:text-white text-xs" title="Show/Hide">👁️</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">Master Password दोबारा लिखें (Confirm) *</label>
+            <input id="setupAdminPassConfirmInput" type="password" required minlength="6" maxlength="64" autocomplete="new-password" placeholder="••••••••••••" class="w-full bg-obsidian-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20 transition">
+            🔒 मास्टर एडमिन वॉल्ट लॉक करें और लॉगिन करें
+          </button>
+        </form>
+
+        <!-- FORM 2B: STEALTH ADMIN LOGIN (ZERO HINTS, MASKED INPUTS, EYE TOGGLE) -->
+        <form id="adminLoginForm" onsubmit="handleAdminAuthSubmit(event)" class="hidden flex-col gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">Master Admin ID *</label>
+            <div class="relative flex items-center">
+              <input id="adminIdInput" type="password" required maxlength="32" autocomplete="off" placeholder="••••••••" class="w-full bg-obsidian-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white outline-none" />
+              <button type="button" onclick="togglePasswordEye('adminIdInput', this)" class="absolute right-3 text-slate-400 hover:text-white text-xs" title="Show/Hide">👁️</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">Master Password *</label>
+            <div class="relative flex items-center">
+              <input id="adminPassInput" type="password" required maxlength="64" autocomplete="current-password" placeholder="••••••••••••" class="w-full bg-obsidian-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white outline-none" />
+              <button type="button" onclick="togglePasswordEye('adminPassInput', this)" class="absolute right-3 text-slate-400 hover:text-white text-xs" title="Show/Hide">👁️</button>
             </div>
           </div>
           <button type="submit" class="w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/20 transition">
-            👑 एडमिन डैशबोर्ड के साथ प्रवेश करें
+            👑 एडमिन डैशबोर्ड खोलें
           </button>
         </form>
       </div>
@@ -679,14 +699,19 @@
           <div>
             <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
               👑 मनीष कौशिक एडमिन कंट्रोल सेंटर
-              <span id="adminSyncModePill" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-bold">Local + Invite Ready</span>
+              <span id="adminSyncModePill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold">🟢 Connected: manish-tv-live</span>
             </h3>
-            <p class="text-[11px] text-slate-400">सभी यूज़र्स का लाइव स्टेटस देखें, इनवाइट लिंक बनाएं, और किसी भी लॉगिन को एक्टिव या ब्लॉक करें।</p>
+            <p class="text-[11px] text-slate-400">सभी मोबाइलों और कंप्यूटर का लाइव स्टेटस देखें, इनवाइट लिंक बनाएं, और किसी भी लॉगिन को एक्टिव या ब्लॉक करें।</p>
           </div>
         </div>
-        <button onclick="closeAdminModal()" class="p-2 rounded-xl bg-obsidian-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="manualRefreshFirebaseAdmin()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold transition">
+            🔄 Refresh Now
+          </button>
+          <button onclick="closeAdminModal()" class="p-2 rounded-xl bg-obsidian-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
 
       <!-- Admin Navigation Tabs -->
@@ -701,7 +726,7 @@
           📜 लाइव एक्टिविटी &amp; सिक्योरिटी लॉग्स
         </button>
         <button id="admTabSecurity" onclick="switchAdminTab('security')" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-obsidian-900 text-slate-300 hover:text-emerald-300 border border-slate-800 transition">
-          🛡️ साइबर सिक्योरिटी &amp; GitHub Cloud Sync
+          🛡️ साइबर सिक्योरिटी &amp; पासवर्ड बदलें
         </button>
       </div>
 
@@ -826,10 +851,7 @@
               <div class="p-2.5 rounded-xl bg-obsidian-900 border border-slate-800 flex items-center justify-between">
                 <span>Safe URL &amp; Anti-Clickjacking Guard</span>
                 <span class="text-emerald-400 font-bold">✅ Active</span>
-              </div>
-            </div>
-
-            <!-- Admin Settings: Auto-Approve Toggle & Password Update -->
+            <!-- Admin Settings: Auto-Approve Toggle & Admin Credentials Update -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
               <div class="flex flex-col gap-1.5">
                 <label class="text-[11px] font-bold text-slate-300">नए यूज़र अप्रूवल मोड (New User Access Policy)</label>
@@ -839,9 +861,10 @@
                 </select>
               </div>
               <div class="flex flex-col gap-1.5">
-                <label class="text-[11px] font-bold text-slate-300">एडमिन मास्टर पासवर्ड बदलें (SHA-256)</label>
+                <label class="text-[11px] font-bold text-slate-300">🔑 एडमिन ID और पासवर्ड बदलें (Salted SHA-256 Vault)</label>
                 <div class="flex gap-2">
-                  <input id="newAdminPasswordInput" type="password" placeholder="नया एडमिन पासवर्ड" class="flex-1 bg-obsidian-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                  <input id="newAdminIdInput" type="password" autocomplete="off" placeholder="नया Admin ID" class="w-1/3 bg-obsidian-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none" />
+                  <input id="newAdminPasswordInput" type="password" autocomplete="new-password" placeholder="नया पासवर्ड" class="flex-1 bg-obsidian-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                   <button onclick="updateAdminMasterPassword()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">Save</button>
                 </div>
               </div>
@@ -849,16 +872,18 @@
           </div>
 
           <!-- GitHub Pages Multi-Device Real-Time Cloud Sync (Firebase Config) -->
-          <div class="bg-obsidian-950 border border-amber-500/30 rounded-2xl p-4 flex flex-col gap-2.5">
-            <h4 class="text-sm font-extrabold text-amber-300">🌐 GitHub Pages लाइव मल्टी-डिवाइस ट्रैकिंग (Free Firebase Cloud Sync)</h4>
+          <div class="bg-obsidian-950 border border-emerald-500/35 rounded-2xl p-4 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h4 class="text-sm font-extrabold text-emerald-300">🌐 Firebase Realtime Cloud Sync (Pre-Configured: manish-tv-live)</h4>
+              <span id="firebaseSyncStatusText" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">🟢 Connected: manish-tv-live</span>
+            </div>
             <p class="text-xs text-slate-400 leading-relaxed">
-              जब आप इस साइट को <b>GitHub Pages</b> पर अपलोड करके दूसरे लोगों को भेजेंगे, तो हर व्यक्ति के मोबाइल/कंप्यूटर का लाइव स्टेटस अपने एडमिन पैनल में देखने के लिए अपना फ्री <b>Firebase Web Config JSON</b> नीचे पेस्ट करके सेव करें:
+              आपका Firebase Realtime Database पहले से इस फाइल में सेट है। जब भी कोई व्यक्ति किसी भी मोबाइल या शहर से आपका GitHub लिंक खोलेगा, उसका लाइव डेटा यहाँ दिखेगा:
             </p>
-            <textarea id="firebaseConfigJsonInput" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-obsidian-900 border border-slate-700 focus:border-amber-500 rounded-xl p-2.5 text-xs font-mono text-emerald-300 outline-none"></textarea>
-            <div class="flex items-center justify-between gap-2">
-              <span id="firebaseSyncStatusText" class="text-[11px] text-slate-400">Status: Local Browser Mode</span>
+            <textarea id="firebaseConfigJsonInput" rows="4" class="w-full bg-obsidian-900 border border-slate-700 focus:border-emerald-500 rounded-xl p-2.5 text-xs font-mono text-emerald-300 outline-none"></textarea>
+            <div class="flex items-center justify-end gap-2">
               <button onclick="saveCustomFirebaseConfig()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
-                ☁️ Cloud Sync कनेक्ट करें
+                ☁️ Test &amp; Sync Now
               </button>
             </div>
           </div>
@@ -874,2239 +899,108 @@
   <!-- ==================== COMPLETE APPLICATION JAVASCRIPT ==================== -->
   <script>
     /* =========================================================================
-       0. CYBERSECURITY HARDENING ENGINE (XSS, URL GUARD, SHA-256, RATE LIMIT)
+       14. MULTI-USER ACCESS CONTROL, STEALTH ADMIN VAULT & LIVE FIREBASE SYNC
        ========================================================================= */
-    function escapeHTML(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function sanitizeUrl(url, fallback = '') {
-      if (!url || typeof url !== 'string') return fallback;
-      const trimmed = url.trim();
-      if (/^(https?:\/\/|blob:)/i.test(trimmed)) return trimmed;
-      return fallback;
-    }
-
-    async function sha256Hash(text) {
-      const msgUint8 = new TextEncoder().encode(String(text));
-      const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    // Anti-Clickjacking Guard
-    try {
-      if (window.top !== window.self) {
-        // Running inside preview iframe is normal; ensure safe sandbox awareness
-      }
-    } catch (e) {}
-
-    /* =========================================================================
-       1. CONFIGURATION & CONSTANTS
-       ========================================================================= */
-    const TOP_MODES = [
-      { key: 'Live TV', label: 'लाइव टीवी', icon: 'tv' },
-      { key: 'Discovery & History', label: 'डिस्कवरी & हिस्ट्री', icon: 'compass' },
-      { key: 'Cartoons & Kids', label: 'कार्टून & किड्स', icon: 'smile' },
-      { key: 'FM Radio', label: 'FM रेडियो', icon: 'radio' },
-      { key: 'Web Series', label: 'ऑनलाइन सीरीज', icon: 'clapperboard' },
-      { key: 'Classic Movies', label: 'पुरानी मूवीज़', icon: 'film' },
-      { key: 'Education', label: 'एजुकेशन', icon: 'graduation-cap' },
-      { key: 'Exam Prep', label: 'कंपटीशन तैयारी', icon: 'award' },
-      { key: 'Free Books', label: 'फ्री बुक्स', icon: 'book-open' },
-      { key: 'Mega Hub', label: '🌐 फ्री डेटा & ई-लाइब्रेरी Hub', icon: 'library' },
-      { key: 'Favorites', label: 'फेवरेट & हिस्ट्री', icon: 'heart' }
-    ];
-
-    const LANGUAGES = [
-      'सभी भाषाएं (No English)', 'Hindi', 'Bhojpuri', 'Punjabi', 'Marathi',
-      'Gujarati', 'Bengali', 'Tamil', 'Telugu', 'Kannada', 'Malayalam',
-      'Urdu', 'Sanskrit', 'Odia', 'Assamese', 'Arabic', 'Spanish', 'French', 'Russian'
-    ];
-
-    const BILINGUAL_ALIASES = {
-      'हिस्ट्री': 'history',
-      'इतिहास': 'history',
-      'डिस्कवरी': 'discovery',
-      'साइंस': 'science',
-      'विज्ञान': 'science',
-      'कार्टून': 'cartoon',
-      'बच्चों': 'kids',
-      'न्यूज़': 'news',
-      'समाचार': 'news',
-      'मूवी': 'movie',
-      'फिल्म': 'movie',
-      'भक्ति': 'devotional',
-      'संगीत': 'music',
-      'गाने': 'music',
-      'खेल': 'sports',
-      'रेडियो': 'radio',
-      'हिंदी': 'hindi',
-      'भोजपुरी': 'bhojpuri',
-      'पंजाबी': 'punjabi',
-      'मराठी': 'marathi',
-      'गुजराती': 'gujarati',
-      'बंगाली': 'bengali',
-      'तमिल': 'tamil',
-      'तेलुगु': 'telugu',
-      'उर्दू': 'urdu'
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBtTPVN5XQW92YcM8b0LAkiqDP1ZA0hha0",
+      authDomain: "manish-tv-live.firebaseapp.com",
+      databaseURL: "https://manish-tv-live-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "manish-tv-live",
+      storageBucket: "manish-tv-live.firebasestorage.app",
+      messagingSenderId: "652869531675",
+      appId: "1:652869531675:web:7fe0fac934744f0a37a0be"
     };
-
-    const SUB_CATEGORIES = {
-      'Live TV': ['All', 'News', 'Entertainment', 'Movies', 'Devotional', 'Music', 'Sports', 'Infotainment'],
-      'Discovery & History': ['All', 'Discovery & Science', 'History & Heritage', 'Wildlife & Nature', 'Documentary'],
-      'Cartoons & Kids': ['All', 'Classic Cartoons', 'Kids TV', 'Animation'],
-      'FM Radio': ['All', 'Bollywood', 'Retro 90s', 'Bhakti', 'Punjabi', 'News & World', 'Lo-Fi'],
-      'Web Series': ['All', 'क्लासिक भारतीय सीरीज', 'इतिहास & प्रेरणा'],
-      'Classic Movies': ['All', 'Vintage Classics', 'World Classics'],
-      'Education': ['All', 'लाइव क्लास/टीवी', 'कंप्यूटर & कोडिंग', 'NCERT & स्कूल', 'मैथ्स & साइंस'],
-      'Exam Prep': ['सभी', 'RRB / Railway', 'SSC', 'UPSC / UPPSC', 'UPSSSC / State', 'Banking', 'Defence / Police', 'JEE / NEET', 'Current Affairs'],
-      'Favorites': ['Favorites', 'Recently Watched']
-    };
-
-    /* =========================================================================
-       2. PRELOADED WORKING CONTENT (HINDI PRIORITY — ZERO ENGLISH TV CHANNELS)
-       ========================================================================= */
-    const PRELOADED_ITEMS = [
-      // --- 1. LIVE TV (HINDI PRIORITY) ---
-      {
-        id: 'tv-dd-news', name: 'DD News Live (डीडी न्यूज़ हिंदी)', type: 'tv', section: 'Live TV', category: 'News',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/562ee8f9-9950-48a0-ba1d-effa00cf0478/2.m3u8',
-        logo: 'https://placehold.co/80x80/7c2d12/fbbf24?text=DD+NEWS'
-      },
-      {
-        id: 'tv-dd-national', name: 'DD National Live (डीडी नेशनल)', type: 'tv', section: 'Live TV', category: 'Entertainment',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/3464b745-4c00-4f7c-8924-5c5c750773b4/2.m3u8',
-        logo: 'https://placehold.co/80x80/1e3a8a/fbbf24?text=DD+NAT'
-      },
-      {
-        id: 'tv-sansad', name: 'Sansad TV Live (संसद टीवी हिंदी)', type: 'tv', section: 'Live TV', category: 'News',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/43f268b8-4209-439f-a8c0-7a7230d6e56e/2.m3u8',
-        logo: 'https://placehold.co/80x80/78350f/fbbf24?text=SANSAD'
-      },
-      {
-        id: 'tv-dd-bharati', name: 'DD Bharati Live (डीडी भारती — कला एवं संस्कृति)', type: 'tv', section: 'Live TV', category: 'Infotainment',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/3464b745-4c00-4f7c-8924-5c5c750773b4/2.m3u8',
-        logo: 'https://placehold.co/80x80/9a3412/fde047?text=BHARATI'
-      },
-      {
-        id: 'tv-dd-kisan', name: 'DD Kisan Live (डीडी किसान)', type: 'tv', section: 'Live TV', category: 'Infotainment',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/562ee8f9-9950-48a0-ba1d-effa00cf0478/2.m3u8',
-        logo: 'https://placehold.co/80x80/065f46/34d399?text=KISAN'
-      },
-      {
-        id: 'tv-dd-up', name: 'DD Uttar Pradesh (डीडी उत्तर प्रदेश)', type: 'tv', section: 'Live TV', category: 'News',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/562ee8f9-9950-48a0-ba1d-effa00cf0478/2.m3u8',
-        logo: 'https://placehold.co/80x80/7c2d12/fde047?text=DD+UP'
-      },
-
-      // --- 2. DISCOVERY & HISTORY (PROMINENT HINDI & DOCUMENTARY CHANNELS) ---
-      {
-        id: 'disc-discovery-hi', name: 'Discovery Channel Hindi (डिस्कवरी चैनल हिंदी)', type: 'embed', section: 'Discovery & History', category: 'Discovery & Science',
-        tags: ['Discovery & Science', 'Wildlife & Nature', 'Documentary'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/DiscoveryChannelDocumentaryHindi',
-        archiveQuery: 'Discovery Channel Documentary',
-        logo: 'https://placehold.co/80x80/0369a1/38bdf8?text=DISC+HI'
-      },
-      {
-        id: 'disc-history-tv18', name: 'History TV18 Hindi (हिस्ट्री चैनल हिंदी)', type: 'embed', section: 'Discovery & History', category: 'History & Heritage',
-        tags: ['History & Heritage', 'Documentary'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/HistoryOfIndiaDocumentary',
-        archiveQuery: 'History of India Documentary',
-        logo: 'https://placehold.co/80x80/991b1b/fde047?text=HIST+18'
-      },
-      {
-        id: 'disc-animal-planet', name: 'Animal Planet Hindi (एनिमल प्लैनेट हिंदी)', type: 'embed', section: 'Discovery & History', category: 'Wildlife & Nature',
-        tags: ['Wildlife & Nature', 'Discovery & Science'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/WildlifeOfIndiaDocumentary',
-        archiveQuery: 'Wildlife Nature Documentary',
-        logo: 'https://placehold.co/80x80/065f46/34d399?text=ANIMAL'
-      },
-      {
-        id: 'disc-science-hi', name: 'Discovery Science & Space (डिस्कवरी साइंस)', type: 'tv', section: 'Discovery & History', category: 'Discovery & Science',
-        tags: ['Discovery & Science', 'Documentary'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8',
-        archiveQuery: 'Space Science Universe Documentary',
-        logo: 'https://placehold.co/80x80/1e3a8a/38bdf8?text=SCIENCE'
-      },
-      {
-        id: 'disc-natgeo-hi', name: 'National Geographic / Wild Hindi (नेशनल जियोग्राफिक)', type: 'embed', section: 'Discovery & History', category: 'Wildlife & Nature',
-        tags: ['Wildlife & Nature', 'Discovery & Science', 'Documentary'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/PlanetEarthNatureDocumentary',
-        archiveQuery: 'National Geographic Documentary',
-        logo: 'https://placehold.co/80x80/713f12/facc15?text=NATGEO'
-      },
-      {
-        id: 'disc-dd-bharati', name: 'DD Bharati (इतिहास एवं संस्कृति — History & Culture)', type: 'tv', section: 'Discovery & History', category: 'History & Heritage',
-        tags: ['History & Heritage', 'Documentary'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/3464b745-4c00-4f7c-8924-5c5c750773b4/2.m3u8',
-        archiveQuery: 'Indian Culture History',
-        logo: 'https://placehold.co/80x80/78350f/fbbf24?text=इतिहास'
-      },
-      {
-        id: 'disc-sansad-doc', name: 'Sansad TV Documentary & History (संसद टीवी डॉक्यूमेंट्री)', type: 'tv', section: 'Discovery & History', category: 'History & Heritage',
-        tags: ['History & Heritage', 'Documentary'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/43f268b8-4209-439f-a8c0-7a7230d6e56e/2.m3u8',
-        archiveQuery: 'Indian Heritage History',
-        logo: 'https://placehold.co/80x80/9a3412/fdba74?text=SANSAD'
-      },
-      {
-        id: 'disc-dw-doc', name: 'DW Documentary Hindi (डॉक्यूमेंट्री & इतिहास)', type: 'embed', section: 'Discovery & History', category: 'Documentary',
-        tags: ['Documentary', 'History & Heritage', 'Discovery & Science'],
-        language: 'Hindi', country: 'INTL',
-        url: 'https://archive.org/embed/WorldHistoryDocumentarySeries',
-        archiveQuery: 'World History Science Documentary',
-        logo: 'https://placehold.co/80x80/0f172a/38bdf8?text=DW+DOC'
-      },
-
-      // --- 3. CARTOONS & KIDS (HINDI & CLASSIC ANIMATION) ---
-      {
-        id: 'kids-jungle-hi', name: 'जंगल बुक & पंचतंत्र कार्टून (Hindi Kids)', type: 'embed', section: 'Cartoons & Kids', category: 'Classic Cartoons',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/PanchatantraHindiStoriesAnimation',
-        archiveQuery: 'Hindi Cartoon Stories',
-        logo: 'https://placehold.co/80x80/065f46/fde047?text=कार्टून'
-      },
-      {
-        id: 'kids-popeye', name: 'Popeye the Sailor — Classic Cartoons', type: 'embed', section: 'Cartoons & Kids', category: 'Classic Cartoons',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/Popeye_forPresident',
-        archiveQuery: 'Popeye Cartoon',
-        logo: 'https://placehold.co/80x80/1d4ed8/fde047?text=POPEYE'
-      },
-      {
-        id: 'kids-looney', name: 'Looney Tunes — Classic Animation', type: 'embed', section: 'Cartoons & Kids', category: 'Animation',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/looney-tunes-classic-cartoons',
-        archiveQuery: 'Looney Tunes Cartoon',
-        logo: 'https://placehold.co/80x80/9a3412/fbbf24?text=TOONS'
-      },
-      {
-        id: 'kids-tomjerry', name: 'Classic Vintage Cartoons Collection', type: 'embed', section: 'Cartoons & Kids', category: 'Kids TV',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/classic_cartoons',
-        archiveQuery: 'Classic Cartoons',
-        logo: 'https://placehold.co/80x80/4c1d95/f472b6?text=KIDS'
-      },
-
-      // --- 4. FM RADIO ---
-      {
-        id: 'fm-vividh', name: 'AIR Vividh Bharati (All India Radio)', type: 'fm', section: 'FM Radio', category: 'Bollywood',
-        language: 'Hindi', country: 'IN',
-        url: 'https://air.pc.cdn.bitgravity.com/air/live/pbaudio001/playlist.m3u8',
-        logo: 'https://placehold.co/80x80/7c2d12/fbbf24?text=AIR+FM'
-      },
-      {
-        id: 'fm-bollywood', name: 'Bollywood Hits 24x7 Radio', type: 'fm', section: 'FM Radio', category: 'Bollywood',
-        language: 'Hindi', country: 'IN',
-        url: 'https://stream.zeno.fm/rqqps63hmbruv',
-        logo: 'https://placehold.co/80x80/991b1b/fbbf24?text=BOLLY'
-      },
-      {
-        id: 'fm-90s-retro', name: '90s Bollywood Retro Hits', type: 'fm', section: 'FM Radio', category: 'Retro 90s',
-        language: 'Hindi', country: 'IN',
-        url: 'https://stream.zeno.fm/rm4i96km3c9uv',
-        logo: 'https://placehold.co/80x80/78350f/fde047?text=90s+FM'
-      },
-      {
-        id: 'fm-bhakti', name: 'Bhakti Sangeet & Aarti Radio', type: 'fm', section: 'FM Radio', category: 'Bhakti',
-        language: 'Hindi', country: 'IN',
-        url: 'https://stream.zeno.fm/ut3f585p6s8uv',
-        logo: 'https://placehold.co/80x80/c2410c/fef08a?text=BHAKTI'
-      },
-      {
-        id: 'fm-punjabi', name: 'Punjabi Hits Non-Stop FM', type: 'fm', section: 'FM Radio', category: 'Punjabi',
-        language: 'Punjabi', country: 'IN',
-        url: 'https://stream.zeno.fm/4d65x33hmbruv',
-        logo: 'https://placehold.co/80x80/065f46/34d399?text=PUNJABI'
-      },
-      {
-        id: 'fm-bbc-world', name: 'BBC World Service Radio', type: 'fm', section: 'FM Radio', category: 'News & World',
-        language: 'English', country: 'UK',
-        url: 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service',
-        logo: 'https://placehold.co/80x80/7f1d1d/ffffff?text=BBC'
-      },
-      {
-        id: 'fm-lofi', name: 'Study Lo-Fi Chill Beats Radio', type: 'fm', section: 'FM Radio', category: 'Lo-Fi',
-        language: 'English', country: 'INTL',
-        url: 'https://streams.ilovemusic.de/iloveradio17.mp3',
-        logo: 'https://placehold.co/80x80/312e81/a5b4fc?text=LO-FI'
-      },
-
-      // --- 5. ONLINE SERIES (IN-APP ARCHIVE EMBED — NO ERROR 153) ---
-      {
-        id: 'ser-chanakya', name: 'चाणक्य (Chanakya 1991) — Classic Series', type: 'embed', section: 'Web Series', category: 'क्लासिक भारतीय सीरीज',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/ChanakyaEpisode01',
-        ytId: '7j2g25d6210',
-        archiveQuery: 'Chanakya Doordarshan',
-        logo: 'https://placehold.co/80x80/78350f/fbbf24?text=चाणक्य'
-      },
-      {
-        id: 'ser-bharat-ek-khoj', name: 'भारत एक खोज (Bharat Ek Khoj)', type: 'embed', section: 'Web Series', category: 'इतिहास & प्रेरणा',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/BharatEkKhojEpisode01',
-        archiveQuery: 'Bharat Ek Khoj',
-        logo: 'https://placehold.co/80x80/9a3412/fdba74?text=भारत'
-      },
-      {
-        id: 'ser-malgudi', name: 'मालगुडी डेज़ (Malgudi Days)', type: 'embed', section: 'Web Series', category: 'क्लासिक भारतीय सीरीज',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/MalgudiDaysEpisode1',
-        archiveQuery: 'Malgudi Days',
-        logo: 'https://placehold.co/80x80/064e3b/34d399?text=मालगुडी'
-      },
-      {
-        id: 'ser-byomkesh', name: 'ब्योमकेश बख्शी (Byomkesh Bakshi)', type: 'embed', section: 'Web Series', category: 'क्लासिक भारतीय सीरीज',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/ByomkeshBakshi',
-        archiveQuery: 'Byomkesh Bakshi',
-        logo: 'https://placehold.co/80x80/1e293b/fbbf24?text=बख्शी'
-      },
-
-      // --- 6. CLASSIC MOVIES ---
-      {
-        id: 'mov-harishchandra', name: 'राजा हरिश्चंद्र (Raja Harishchandra 1913)', type: 'embed', section: 'Classic Movies', category: 'Vintage Classics',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/RajaHarishchandra1913',
-        archiveQuery: 'Hindi Classic Movie',
-        logo: 'https://placehold.co/80x80/78350f/fbbf24?text=1913'
-      },
-      {
-        id: 'mov-chaplin', name: 'Charlie Chaplin — The Kid (Classic)', type: 'embed', section: 'Classic Movies', category: 'World Classics',
-        language: 'English', country: 'US',
-        url: 'https://archive.org/embed/TheKid1921',
-        archiveQuery: 'Charlie Chaplin',
-        logo: 'https://placehold.co/80x80/1e293b/e2e8f0?text=CHAPLIN'
-      },
-      {
-        id: 'mov-sherlock', name: 'Sherlock Holmes — Dressed to Kill (1946)', type: 'embed', section: 'Classic Movies', category: 'World Classics',
-        language: 'English', country: 'UK',
-        url: 'https://archive.org/embed/dressed_to_kill',
-        archiveQuery: 'Sherlock Holmes Movie',
-        logo: 'https://placehold.co/80x80/312e81/93c5fd?text=HOLMES'
-      },
-
-      // --- 7. EDUCATION (100% IN-APP SERVER 1 — ZERO ERROR 153) ---
-      {
-        id: 'edu-sansad', name: 'Sansad TV Live (Knowledge & Debates)', type: 'tv', section: 'Education', category: 'लाइव क्लास/टीवी',
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/43f268b8-4209-439f-a8c0-7a7230d6e56e/2.m3u8',
-        archiveQuery: 'Indian Education Lecture',
-        logo: 'https://placehold.co/80x80/78350f/fbbf24?text=SANSAD'
-      },
-      {
-        id: 'edu-python', name: 'Python Full Course (Programming Class)', type: 'embed', section: 'Education', category: 'कंप्यूटर & कोडिंग',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/python-tutorial-for-beginners',
-        ytId: 'UrsmFxEIp5k',
-        archiveQuery: 'Python Programming Tutorial',
-        logo: 'https://placehold.co/80x80/1e3a8a/38bdf8?text=PYTHON'
-      },
-      {
-        id: 'edu-clang', name: 'C Programming Basics Complete Course', type: 'embed', section: 'Education', category: 'कंप्यूटर & कोडिंग',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/c-programming-tutorial',
-        ytId: 'aZb0iu4uGwA',
-        archiveQuery: 'C Programming Tutorial',
-        logo: 'https://placehold.co/80x80/0f172a/fbbf24?text=C+LANG'
-      },
-      {
-        id: 'edu-vedic-maths', name: 'Vedic Maths Fast Calculation Tricks', type: 'embed', section: 'Education', category: 'मैथ्स & साइंस',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/VedicMathematicsLecture',
-        archiveQuery: 'Vedic Mathematics',
-        logo: 'https://placehold.co/80x80/7c2d12/fb923c?text=MATHS'
-      },
-      {
-        id: 'edu-ncert-sci', name: 'NCERT Complete Science (Class 6 to 10)', type: 'embed', section: 'Education', category: 'NCERT & स्कूल',
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/NCERT_Science_Class',
-        archiveQuery: 'NCERT Science',
-        logo: 'https://placehold.co/80x80/065f46/6ee7b7?text=NCERT'
-      },
-
-      // --- 8. EXAM PREP (कंपटीशन तैयारी — 100% IN-APP, ZERO ERROR 153) ---
-      {
-        id: 'ex-history', name: 'आधुनिक भारत का इतिहास (Modern History — UPSC/UPPSC)', type: 'embed', section: 'Exam Prep', category: 'UPSC / UPPSC',
-        tags: ['UPSC / UPPSC', 'SSC', 'UPSSSC / State'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/ModernIndianHistoryLecture',
-        archiveQuery: 'Indian History Lecture',
-        logo: 'https://placehold.co/80x80/7c2d12/fb923c?text=HIST'
-      },
-      {
-        id: 'ex-rrb-sci', name: 'RRB Railway General Science (Physics + Chem + Bio)', type: 'embed', section: 'Exam Prep', category: 'RRB / Railway',
-        tags: ['RRB / Railway', 'SSC', 'Defence / Police'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/GeneralSciencePhysicsChemistry',
-        archiveQuery: 'General Science Physics',
-        logo: 'https://placehold.co/80x80/064e3b/34d399?text=RRB'
-      },
-      {
-        id: 'ex-ssc-quant', name: 'SSC CGL / CHSL Quantitative Aptitude Tricks', type: 'embed', section: 'Exam Prep', category: 'SSC',
-        tags: ['SSC', 'RRB / Railway', 'Banking'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/QuantitativeAptitudeMaths',
-        archiveQuery: 'Mathematics Aptitude',
-        logo: 'https://placehold.co/80x80/1e3a8a/60a5fa?text=SSC'
-      },
-      {
-        id: 'ex-reasoning', name: 'Complete Reasoning (Coding, Syllogism — UPSSSC)', type: 'embed', section: 'Exam Prep', category: 'UPSSSC / State',
-        tags: ['UPSSSC / State', 'SSC', 'RRB / Railway', 'Defence / Police', 'Banking'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/LogicalReasoningCourse',
-        archiveQuery: 'Logical Reasoning',
-        logo: 'https://placehold.co/80x80/4c1d95/c084fc?text=REASON'
-      },
-      {
-        id: 'ex-hindi', name: 'संपूर्ण हिंदी व्याकरण (UPSSSC / UP Police / RO-ARO)', type: 'embed', section: 'Exam Prep', category: 'UPSSSC / State',
-        tags: ['UPSSSC / State', 'Defence / Police'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/HindiGrammarVyakaran',
-        archiveQuery: 'Hindi Grammar',
-        logo: 'https://placehold.co/80x80/9a3412/fdba74?text=हिंदी'
-      },
-      {
-        id: 'ex-banking', name: 'Banking IBPS / SBI PO Data Interpretation & Quant', type: 'embed', section: 'Exam Prep', category: 'Banking',
-        tags: ['Banking'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://archive.org/embed/DataInterpretationBanking',
-        archiveQuery: 'Statistics Data Interpretation',
-        logo: 'https://placehold.co/80x80/991b1b/fca5a5?text=BANK'
-      },
-      {
-        id: 'ex-jee-phy', name: 'JEE / NEET Complete Physics Revision (MIT OCW)', type: 'embed', section: 'Exam Prep', category: 'JEE / NEET',
-        tags: ['JEE / NEET'],
-        language: 'English', country: 'IN',
-        url: 'https://archive.org/embed/MIT8.01F99',
-        archiveQuery: 'Physics Lecture',
-        logo: 'https://placehold.co/80x80/1e293b/f8fafc?text=JEE'
-      },
-      {
-        id: 'ex-current', name: 'Daily Current Affairs & Static GK (DD News Live)', type: 'tv', section: 'Exam Prep', category: 'Current Affairs',
-        tags: ['Current Affairs', 'UPSC / UPPSC', 'SSC', 'RRB / Railway', 'Banking'],
-        language: 'Hindi', country: 'IN',
-        url: 'https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/562ee8f9-9950-48a0-ba1d-effa00cf0478/2.m3u8',
-        archiveQuery: 'India Current Affairs',
-        logo: 'https://placehold.co/80x80/713f12/facc15?text=GK+CA'
-      }
-    ];
-
-    /* =========================================================================
-       3. CURATED FREE BOOKS LIBRARY (TAB 9)
-       ========================================================================= */
-    const CURATED_BOOKS = [
-      { id: 'bk-chanakya', title: 'चाणक्य नीति (Chanakya Niti)', author: 'आचार्य चाणक्य', category: 'नीति & दर्शन', year: 'Classic', source: 'archive', identifier: 'ChanakyaNitiHindi' },
-      { id: 'bk-constitution', title: 'भारत का संविधान (Constitution of India)', author: 'Govt. of India', category: 'Polity / UPSC', year: 'Official', source: 'archive', identifier: 'ConstitutionOfIndiaHindi' },
-      { id: 'bk-panchatantra', title: 'पंचतंत्र की कहानियाँ (Panchatantra)', author: 'पंडित विष्णु शर्मा', category: 'साहित्य', year: 'Classic', source: 'archive', identifier: 'PanchatantraStories' },
-      { id: 'bk-godaan', title: 'गोदान (Godaan)', author: 'मुंशी प्रेमचंद', category: 'हिंदी साहित्य', year: '1936', source: 'archive', identifier: 'GodaanPremchand' },
-      { id: 'bk-discovery', title: 'The Discovery of India', author: 'Jawaharlal Nehru', category: 'History', year: '1946', source: 'archive', identifier: 'in.ernet.dli.2015.207379' },
-      { id: 'bk-vedic-math', title: 'Vedic Mathematics', author: 'Bharati Krishna Tirthaji', category: 'Maths', year: '1965', source: 'archive', identifier: 'VedicMathematicsBharatiKrishnaTirtha' },
-      { id: 'bk-python', title: 'Think Python: How to Think Like a Computer Scientist', author: 'Allen B. Downey', category: 'Coding', year: '2nd Ed.', source: 'archive', identifier: 'think-python-2e' },
-      { id: 'bk-clang', title: 'The C Programming Language', author: 'Kernighan & Ritchie', category: 'Coding', year: 'Classic', source: 'archive', identifier: 'TheCProgrammingLanguageFirstEdition' },
-      { id: 'bk-ncert-hist', title: 'NCERT Ancient & Modern India History', author: 'NCERT / R.S. Sharma', category: 'NCERT / UPSC', year: 'Study', source: 'archive', identifier: 'OldNCERTAncientIndiaRSSharma' },
-      { id: 'bk-wren', title: 'High School English Grammar (Wren & Martin)', author: 'P.C. Wren & H. Martin', category: 'English', year: 'Classic', source: 'archive', identifier: 'WrenAndMartinEnglishGrammar' }
-    ];
-
-    /* =========================================================================
-       4. APPLICATION STATE
-       ========================================================================= */
-    let allItems = [...PRELOADED_ITEMS];
-    let filteredItems = [];
-    let currentItem = null;
-    let hlsInstance = null;
-
-    let activeMode = 'Live TV';
-    let activeRegion = 'ALL';
-    let activeSubCategory = 'All';
-    let activeLanguage = 'सभी भाषाएं (No English)';
-    let activeServerNum = 1;
-    let isTheaterMode = false;
-    let renderedLimit = 200;
-    let seenUrls = new Set(PRELOADED_ITEMS.map(i => i.url));
-    let sleepTimerId = null;
-    let sleepRemainingSec = 0;
-
-    // LocalStorage Persistence (Manish Kaushik TV Channel keys with legacy fallback)
-    let favorites = JSON.parse(localStorage.getItem('manish_kaushik_tv_favs') || localStorage.getItem('kautilya_favs') || '[]');
-    let historyIds = JSON.parse(localStorage.getItem('manish_kaushik_tv_history') || localStorage.getItem('kautilya_history') || '[]');
-    let customItems = JSON.parse(localStorage.getItem('manish_kaushik_tv_custom_items') || localStorage.getItem('kautilya_custom_items') || '[]');
-
-    // Books State
-    let displayedBooks = [...CURATED_BOOKS];
-    let readerFontSize = 17;
-    let readerReturnMode = 'Free Books';
-
-    // Mega Hub State
-    const MEGA_TOPIC_CHIPS = [
-      'Python', 'C Programming', 'Indian History', 'Mathematics',
-      'Physics', 'Constitution', 'Hindi Sahitya', 'General Science',
-      'Astrology', 'Economics'
-    ];
-    const MEGA_SOURCE_TABS = [
-      { key: 'ALL', label: 'सभी साइटें (All Sites)' },
-      { key: 'Internet Archive', label: 'Internet Archive' },
-      { key: 'Open Library', label: 'Open Library' },
-      { key: 'Project Gutenberg', label: 'Project Gutenberg' },
-      { key: 'Wikibooks', label: 'Wikibooks' },
-      { key: 'DOAB', label: 'DOAB' },
-      { key: 'Wikimedia Commons', label: 'Wikimedia Commons' },
-      { key: 'NPTEL / MIT OCW / NCERT', label: 'NPTEL / MIT OCW / NCERT' }
-    ];
-    const CURATED_MULTI_SITE_INDEX = [
-      {
-        id: 'cur-python-mit', source: 'NPTEL / MIT OCW / NCERT', resourceType: 'VIDEO',
-        title: 'MIT 6.0001 Introduction to Computer Science & Programming in Python',
-        author: 'MIT OpenCourseWare (Prof. Ana Bell)', year: 'Open Video', language: 'English',
-        cover: 'https://placehold.co/240x320/1e3a8a/38bdf8?text=MIT+PYTHON',
-        inAppVideo: { type: 'embed', url: 'https://archive.org/embed/MIT6.0001F16', archiveQuery: 'MIT Python Programming' },
-        extUrl: 'https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/',
-        keywords: 'python programming computer science coding mit'
-      },
-      {
-        id: 'cur-python-nptel', source: 'NPTEL / MIT OCW / NCERT', resourceType: 'STUDY',
-        title: 'NPTEL / SWAYAM — The Joy of Computing using Python (Study Notes & Guide)',
-        author: 'IIT Ropar / NPTEL Open Access', year: 'Study Guide', language: 'English',
-        cover: 'https://placehold.co/240x320/0f172a/fbbf24?text=NPTEL+PY',
-        inAppBook: {
-          source: 'builtin-text',
-          text: 'NPTEL / SWAYAM: The Joy of Computing using Python\n====================================================\n\n1. Python Basics & Variables:\n   - Dynamic typing, indentation-based blocks, lists, tuples, dictionaries, and sets.\n   - Built-in libraries: math, random, datetime, statistics, csv, json.\n\n2. Control Flow & Functions:\n   - if / elif / else conditional branching\n   - for & while loops with list comprehensions\n   - Modular functions with def, *args, **kwargs, and lambda expressions.\n\n3. Data Structures & Algorithms in Python:\n   - Searching (Linear & Binary Search), Sorting (Bubble, Merge, Quick Sort)\n   - File Handling (open, read, write, context managers with "with")\n   - Object-Oriented Programming (Classes, Inheritance, Polymorphism).'
-        },
-        extUrl: 'https://nptel.ac.in/',
-        keywords: 'python nptel swayam computing programming coding'
-      },
-      {
-        id: 'cur-ncert-polity', source: 'NPTEL / MIT OCW / NCERT', resourceType: 'BOOK',
-        title: 'NCERT Indian Constitution at Work & Polity Complete Textbook',
-        author: 'NCERT / ePathshala Official', year: 'NCERT', language: 'Hindi',
-        cover: 'https://placehold.co/240x320/78350f/fbbf24?text=NCERT+POLITY',
-        inAppBook: { source: 'archive', identifier: 'ConstitutionOfIndiaHindi' },
-        extUrl: 'https://epathshala.nic.in/',
-        keywords: 'constitution indian history polity ncert upsc ssc'
-      },
-      {
-        id: 'cur-c-prog-vid', source: 'Internet Archive', resourceType: 'VIDEO',
-        title: 'C Programming Language Complete Video Lectures (Pointers, Arrays, Structures)',
-        author: 'Open Educational Video Archive', year: 'Video Course', language: 'English',
-        cover: 'https://placehold.co/240x320/1e293b/fbbf24?text=C+VIDEO',
-        inAppVideo: { type: 'embed', url: 'https://archive.org/embed/c-programming-tutorial', archiveQuery: 'C Programming' },
-        extUrl: 'https://archive.org/details/c-programming-tutorial',
-        keywords: 'c programming coding pointers arrays'
-      },
-      {
-        id: 'cur-physics-mit', source: 'NPTEL / MIT OCW / NCERT', resourceType: 'VIDEO',
-        title: 'MIT 8.01 Classical Mechanics — Complete Physics Video Lectures (Walter Lewin)',
-        author: 'MIT OpenCourseWare', year: 'Video Series', language: 'English',
-        cover: 'https://placehold.co/240x320/312e81/a5b4fc?text=PHYSICS',
-        inAppVideo: { type: 'embed', url: 'https://archive.org/embed/MIT8.01F99', archiveQuery: 'Physics Mechanics' },
-        extUrl: 'https://ocw.mit.edu/',
-        keywords: 'physics mechanics general science jee neet'
-      },
-      {
-        id: 'cur-astrology-bphs', source: 'Internet Archive', resourceType: 'BOOK',
-        title: 'Brihat Parashara Hora Shastra — Complete Vedic Astrology Text',
-        author: 'Maharishi Parashara', year: 'Classic', language: 'Sanskrit',
-        cover: 'https://placehold.co/240x320/7c2d12/fde047?text=JYOTISH',
-        inAppBook: { source: 'archive', identifier: 'BrihatParasharaHoraShastra' },
-        extUrl: 'https://archive.org/details/BrihatParasharaHoraShastra',
-        keywords: 'astrology jyotish vedic parashara sanskrit'
-      },
-      {
-        id: 'cur-economics-ncert', source: 'NPTEL / MIT OCW / NCERT', resourceType: 'STUDY',
-        title: 'NCERT Macroeconomics & Indian Economic Development Summary Notes',
-        author: 'NCERT / DIKSHA Study Hub', year: 'Notes', language: 'Hindi',
-        cover: 'https://placehold.co/240x320/065f46/6ee7b7?text=ECONOMICS',
-        inAppBook: {
-          source: 'builtin-text',
-          text: 'भारतीय अर्थव्यवस्था एवं समष्टि अर्थशास्त्र (Economics Study Notes)\n==============================================================\n\n1. राष्ट्रीय आय (National Income):\n   - GDP (सकल घरेलू उत्पाद), GNP, NNP तथा प्रति व्यक्ति आय की गणना।\n\n2. मौद्रिक एवं राजकोषीय नीति (Monetary & Fiscal Policy):\n   - भारतीय रिज़र्व बैंक (RBI): Repo Rate, Reverse Repo, CRR, SLR।\n   - केंद्रीय बजट, राजकोषीय घाटा (Fiscal Deficit) एवं GST संरचना।\n\n3. पंचवर्षीय योजनाएँ एवं नीति आयोग (NITI Aayog):\n   - कृषि सुधार, हरित क्रांति, औद्योगिक नीति और सतत विकास लक्ष्य (SDGs)।'
-        },
-        extUrl: 'https://diksha.gov.in/',
-        keywords: 'economics economy ncert upsc ssc banking'
-      }
-    ];
-    let megaHubQuery = localStorage.getItem('manish_kaushik_tv_mega_query') || localStorage.getItem('kautilya_mega_query') || 'Python';
-    let megaHubActiveSource = 'ALL';
-    let megaHubItems = [];
-    let megaHubInitialized = false;
-
-    /* =========================================================================
-       5. INITIALIZATION
-       ========================================================================= */
-    window.addEventListener('DOMContentLoaded', () => {
-      try {
-        // Merge saved custom items
-        if (Array.isArray(customItems) && customItems.length) {
-          allItems = [...customItems, ...allItems];
-        }
-
-        // Load saved Study Notes
-        const savedNotes = localStorage.getItem('manish_kaushik_tv_study_notes') || localStorage.getItem('kautilya_study_notes') || '';
-        const notesEl = document.getElementById('studyNotesArea');
-        if (notesEl) notesEl.value = savedNotes;
-        // Render UI
-        renderTopModeTabs();
-        renderLanguageControls();
-        renderSubCategoryPills();
-        renderBooksGrid();
-        renderMegaHubStaticUI();
-        applyFilters();
-
-        // Initialize Cybersecurity Auth & Multi-User Tracking System
-        initSecurityAndAuthSystem();
-
-        // Play first item automatically
-        if (filteredItems.length > 0) {
-          playItem(filteredItems[0], false);
-        }
-
-        // Keyboard shortcuts
-        document.addEventListener('keydown', handleKeyboardShortcuts);
-
-        // Background API Fetch (IPTV-org + Radio Browser)
-        fetchBackgroundStreams();
-
-        if (window.lucide) lucide.createIcons();
-      } catch (err) {
-        console.error('Init error:', err);
-      }
-    });
-
-    /* =========================================================================
-       6. NAVIGATION & FILTERS
-       ========================================================================= */
-    function renderTopModeTabs() {
-      const container = document.getElementById('topModeTabs');
-      container.innerHTML = TOP_MODES.map(m => {
-        const active = activeMode === m.key;
-        return `
-          <button
-            onclick="selectMode('${m.key}')"
-            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition border ${
-              active
-                ? 'bg-gradient-to-r from-amber-400 to-orange-500 border-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
-                : 'bg-obsidian-950/80 border-slate-800 text-slate-300 hover:text-amber-300 hover:border-slate-700'
-            }"
-          >
-            <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
-            <span>${m.label}</span>
-          </button>
-        `;
-      }).join('');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function selectMode(modeKey) {
-      activeMode = modeKey;
-      const subs = SUB_CATEGORIES[modeKey] || ['All'];
-      activeSubCategory = subs[0];
-
-      const isBooks = modeKey === 'Free Books';
-      const isMega = modeKey === 'Mega Hub';
-
-      document.getElementById('mediaWorkspace').classList.toggle('hidden', isBooks || isMega);
-      document.getElementById('booksWorkspace').classList.toggle('hidden', !isBooks);
-      document.getElementById('megaHubWorkspace').classList.toggle('hidden', !isMega);
-
-      // Contextual Widgets
-      document.getElementById('classicMovieFinderWidget').classList.toggle('hidden', modeKey !== 'Classic Movies');
-      document.getElementById('classicMovieFinderWidget').classList.toggle('flex', modeKey === 'Classic Movies');
-      document.getElementById('seriesPortalsWidget').classList.toggle('hidden', modeKey !== 'Web Series');
-      document.getElementById('seriesPortalsWidget').classList.toggle('flex', modeKey === 'Web Series');
-
-      renderTopModeTabs();
-
-      if (isMega) {
-        if (!megaHubInitialized) runMegaHubSearch();
-      } else if (!isBooks) {
-        renderSubCategoryPills();
-        applyFilters();
-      }
-    }
-
-    function setRegionFilter(region) {
-      activeRegion = region;
-      ['ALL', 'IN', 'WORLD'].forEach(r => {
-        const btn = document.getElementById('regBtn' + r);
-        if (!btn) return;
-        btn.className = activeRegion === r
-          ? 'px-2.5 py-1 rounded-lg font-bold transition bg-amber-500 text-slate-950'
-          : 'px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-amber-300';
-      });
-      applyFilters();
-    }
-
-    function renderLanguageControls() {
-      const sel = document.getElementById('languageFilterSelect');
-      sel.innerHTML = LANGUAGES.map(l => `<option value="${l}">${l === 'सभी भाषाएं (No English)' ? '🗣️ सभी भाषाएं (No English)' : l}</option>`).join('');
-      sel.value = activeLanguage;
-
-      const quick = document.getElementById('quickLangPills');
-      const topLangs = ['सभी भाषाएं (No English)', 'Hindi', 'Bhojpuri', 'Punjabi', 'Marathi', 'Gujarati', 'Bengali', 'Tamil', 'Telugu', 'Urdu'];
-      quick.innerHTML = topLangs.map(l => {
-        const active = activeLanguage === l;
-        const label = l === 'सभी भाषाएं (No English)' ? 'सभी (No English)' : (l === 'Hindi' ? '🇮🇳 हिंदी (Hindi)' : l);
-        return `
-          <button onclick="setLanguageFilter('${l}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition border ${
-            active
-              ? 'bg-amber-500/20 border-amber-400 text-amber-300'
-              : 'bg-obsidian-950 border-slate-800 text-slate-400 hover:text-slate-200'
-          }">${label}</button>
-        `;
-      }).join('');
-    }
-
-    function setLanguageFilter(lang) {
-      activeLanguage = lang;
-      renderLanguageControls();
-      applyFilters();
-    }
-
-    function renderSubCategoryPills() {
-      const container = document.getElementById('subCategoryPills');
-      if (!container) return;
-      const subs = SUB_CATEGORIES[activeMode] || ['All'];
-      container.innerHTML = subs.map(sub => {
-        const active = activeSubCategory === sub;
-        const safeSub = sub.replace(/'/g, "\\'");
-        return `
-          <button onclick="selectSubCategory('${safeSub}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition border ${
-            active
-              ? 'bg-amber-500 border-amber-400 text-slate-950'
-              : 'bg-obsidian-950 border-slate-800 text-slate-300 hover:text-amber-300'
-          }">${sub}</button>
-        `;
-      }).join('');
-    }
-
-    function selectSubCategory(sub) {
-      activeSubCategory = sub;
-      renderSubCategoryPills();
-      applyFilters();
-    }
-
-    function clearPlaylistSearch() {
-      const input = document.getElementById('playlistSearchInput');
-      if (input) input.value = '';
-      applyFilters();
-    }
-
-    function isEnglishChannel(item) {
-      if (!item) return false;
-      // Preserve curated Hindi/Indian items
-      if (item.language && ['hindi', 'bhojpuri', 'punjabi', 'marathi', 'gujarati', 'bengali', 'tamil', 'telugu', 'kannada', 'malayalam', 'urdu', 'sanskrit', 'odia', 'assamese'].includes(item.language.toLowerCase())) {
-        return false;
-      }
-      const langStr = `${item.language || ''} ${item.rawLang || ''}`.toLowerCase();
-      if (/\b(english|eng)\b/.test(langStr)) return true;
-      const nameStr = `${item.name || ''} ${item.category || ''}`.toLowerCase();
-      if (/\b(english)\b/.test(nameStr) && item.country !== 'IN') return true;
-      return false;
-    }
-
-    function expandBilingualQuery(rawQ) {
-      let expanded = rawQ.toLowerCase().trim();
-      Object.entries(BILINGUAL_ALIASES).forEach(([hi, en]) => {
-        if (expanded.includes(hi)) {
-          expanded += ' ' + en;
-        }
-      });
-      return expanded;
-    }
-
-    function applyFilters() {
-      const rawQ = document.getElementById('playlistSearchInput').value.trim().toLowerCase();
-      document.getElementById('clearSearchBtn').classList.toggle('hidden', !rawQ);
-      const q = expandBilingualQuery(rawQ);
-      const countrySel = document.getElementById('countryFilterSelect').value;
-      renderedLimit = 200;
-
-      let pool = [];
-      if (activeMode === 'Favorites') {
-        if (activeSubCategory === 'Recently Watched') {
-          pool = historyIds.map(id => allItems.find(i => i.id === id)).filter(Boolean);
-        } else {
-          pool = allItems.filter(i => favorites.includes(i.id));
-        }
-      } else {
-        pool = allItems.filter(i => i.section === activeMode);
-      }
-
-      filteredItems = pool.filter(item => {
-        // Strictly remove English channels across TV/Discovery/Kids
-        if (['Live TV', 'Discovery & History', 'Cartoons & Kids'].includes(item.section) && isEnglishChannel(item)) {
-          return false;
-        }
-
-        // Region filter
-        if (activeRegion === 'IN' && item.country !== 'IN') return false;
-        if (activeRegion === 'WORLD' && item.country === 'IN') return false;
-
-        // Country dropdown
-        if (countrySel !== 'ALL' && item.country !== countrySel) return false;
-
-        // Language filter
-        if (activeLanguage !== 'सभी भाषाएं (No English)' && activeLanguage !== 'All Languages') {
-          if ((item.language || '').toLowerCase() !== activeLanguage.toLowerCase()) return false;
-        }
-
-        // Sub-category filter
-        if (activeMode !== 'Favorites' && activeSubCategory !== 'All' && activeSubCategory !== 'सभी') {
-          const matchCat = (item.category || '').toLowerCase().includes(activeSubCategory.toLowerCase());
-          const matchTag = Array.isArray(item.tags) && item.tags.includes(activeSubCategory);
-          if (!matchCat && !matchTag) return false;
-        }
-
-        // Bilingual Search query
-        if (rawQ) {
-          const hay = `${item.name} ${item.category} ${item.language} ${item.country} ${(item.tags || []).join(' ')}`.toLowerCase();
-          const terms = q.split(/\s+/).filter(Boolean);
-          const matched = hay.includes(rawQ) || terms.some(t => t.length > 1 && hay.includes(t));
-          if (!matched) return false;
-        }
-        return true;
-      });
-
-      // Sort Hindi channels to the very top while keeping curated preloaded channels first
-      filteredItems.sort((a, b) => {
-        const aPre = a.id.startsWith('tv-') || a.id.startsWith('disc-') || a.id.startsWith('kids-') || a.id.startsWith('fm-') || a.id.startsWith('edu-') || a.id.startsWith('ex-') ? 0 : 1;
-        const bPre = b.id.startsWith('tv-') || b.id.startsWith('disc-') || b.id.startsWith('kids-') || b.id.startsWith('fm-') || b.id.startsWith('edu-') || b.id.startsWith('ex-') ? 0 : 1;
-        if (aPre !== bPre) return aPre - bPre;
-
-        const aHi = (a.language || '').toLowerCase() === 'hindi' ? 0 : 1;
-        const bHi = (b.language || '').toLowerCase() === 'hindi' ? 0 : 1;
-        if (aHi !== bHi) return aHi - bHi;
-
-        const aIn = a.country === 'IN' ? 0 : 1;
-        const bIn = b.country === 'IN' ? 0 : 1;
-        return aIn - bIn;
-      });
-
-      document.getElementById('matchCountBadge').textContent = filteredItems.length.toLocaleString();
-      document.getElementById('playlistStatusText').textContent = `Showing ${Math.min(renderedLimit, filteredItems.length).toLocaleString()} of ${filteredItems.length.toLocaleString()} channels`;
-      renderPlaylist();
-    }
-
-    function handlePlaylistScroll(el) {
-      if (renderedLimit >= filteredItems.length) return;
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 180) {
-        renderedLimit += 200;
-        document.getElementById('playlistStatusText').textContent = `Showing ${Math.min(renderedLimit, filteredItems.length).toLocaleString()} of ${filteredItems.length.toLocaleString()} channels`;
-        renderPlaylist();
-      }
-    }
-
-    function renderPlaylist() {
-      const container = document.getElementById('playlistContainer');
-      if (!filteredItems.length) {
-        container.innerHTML = `
-          <div class="py-12 text-center text-slate-400">
-            <i data-lucide="search-x" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
-            <p class="text-xs font-semibold text-slate-300">कोई चैनल या कोर्स नहीं मिला</p>
-            <p class="text-[11px] mt-1">फ़िल्टर बदलें या सर्च क्लियर करें।</p>
-          </div>
-        `;
-        if (window.lucide) lucide.createIcons();
-        return;
-      }
-
-      const displayList = filteredItems.slice(0, renderedLimit);
-      let html = displayList.map(item => {
-        const isActive = currentItem && currentItem.id === item.id;
-        const badgeText = item.type === 'fm' ? 'FM' : (item.type === 'embed' ? 'IN-APP' : 'LIVE');
-        const safeName = escapeHTML(item.name);
-        const safeLang = escapeHTML(item.language || 'Hindi');
-        const safeCat = escapeHTML(item.category || item.section);
-        const fallbackLogo = `https://placehold.co/80x80/141b2d/f59e0b?text=${encodeURIComponent((item.name || 'TV').slice(0, 2).toUpperCase())}`;
-        const safeLogo = sanitizeUrl(item.logo, fallbackLogo);
-
-        return `
-          <button
-            onclick="playItemById('${escapeHTML(item.id)}')"
-            class="w-full text-left p-2.5 rounded-xl flex items-center gap-2.5 transition border ${
-              isActive
-                ? 'bg-amber-500/15 border-amber-400/70 shadow-sm'
-                : 'bg-obsidian-950/70 border-slate-800/80 hover:border-slate-700 hover:bg-obsidian-850'
-            }"
-          >
-            <div class="relative shrink-0">
-              <img src="${safeLogo}" onerror="this.src='${fallbackLogo}'" loading="lazy" alt="" class="w-10 h-10 rounded-lg object-cover bg-obsidian-900 border border-slate-800" />
-              <span class="absolute -bottom-1 -right-1 px-1 py-0.2 rounded bg-amber-500 text-slate-950 text-[8px] font-extrabold">${badgeText}</span>
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold ${isActive ? 'text-amber-300' : 'text-slate-100'} truncate">${safeName}</div>
-              <div class="text-[10px] text-slate-400 truncate mt-0.5">${safeLang} • ${safeCat}</div>
-            </div>
-            ${favorites.includes(item.id) ? '<i data-lucide="heart" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0"></i>' : ''}
-          </button>
-        `;
-      }).join('');
-
-      if (renderedLimit < filteredItems.length) {
-        html += `
-          <button onclick="loadMorePlaylistItems()" class="w-full py-2.5 mt-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition">
-            और चैनल्स लोड करें (${(filteredItems.length - renderedLimit).toLocaleString()} शेष) ↓
-          </button>
-        `;
-      }
-
-      container.innerHTML = html;
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function loadMorePlaylistItems() {
-      renderedLimit += 250;
-      document.getElementById('playlistStatusText').textContent = `Showing ${Math.min(renderedLimit, filteredItems.length).toLocaleString()} of ${filteredItems.length.toLocaleString()} channels`;
-      renderPlaylist();
-    }
-
-    /* =========================================================================
-       7. UNIFIED MEDIA PLAYER ENGINE (HLS / VIDEO / FM / IN-APP EMBED)
-       ========================================================================= */
-    function playItemById(id) {
-      const item = allItems.find(i => i.id === id);
-      if (item) playItem(item, true);
-    }
-
-    function playItem(item, autoplay = true) {
-      if (!item) return;
-      currentItem = item;
-
-      // Update Watch History
-      historyIds = [item.id, ...historyIds.filter(id => id !== item.id)].slice(0, 40);
-      localStorage.setItem('manish_kaushik_tv_history', JSON.stringify(historyIds));
-
-      // Update Now Playing Metadata
-      const fallbackLogo = `https://placehold.co/80x80/141b2d/f59e0b?text=${encodeURIComponent(item.name.slice(0, 2).toUpperCase())}`;
-      const logoEl = document.getElementById('currentChannelLogo');
-      logoEl.onerror = () => { logoEl.src = fallbackLogo; };
-      logoEl.src = sanitizeUrl(item.logo, fallbackLogo);
-      document.getElementById('currentChannelName').textContent = item.name;
-      document.getElementById('currentChannelMeta').innerHTML = `
-        <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-semibold">${escapeHTML(item.section)}</span>
-        <span>• ${escapeHTML(item.language || 'Hindi')}</span>
-        <span>• ${escapeHTML(item.category || 'Live')}</span>
-        <span>• ${escapeHTML(item.country || 'IN')}</span>
-      `;
-
-      // Sync active channel to Admin Live User Telemetry
-      if (typeof syncUserHeartbeat === 'function') syncUserHeartbeat();
-      updateFavoriteBtnUI();
-      updateServerSwitcherVisibility(item);
-      if (hlsInstance) {
-        hlsInstance.destroy();
-        hlsInstance = null;
-      }
-
-      const videoEl = document.getElementById('videoPlayer');
-      const audioEl = document.getElementById('audioPlayer');
-      const fmOverlay = document.getElementById('fmOverlay');
-      const embedEl = document.getElementById('embedPlayer');
-      const errorOverlay = document.getElementById('errorOverlay');
-
-      videoEl.pause();
-      videoEl.removeAttribute('src');
-      videoEl.load();
-      videoEl.classList.add('hidden');
-
-      audioEl.pause();
-      audioEl.removeAttribute('src');
-
-      fmOverlay.classList.add('hidden');
-      embedEl.src = 'about:blank';
-      embedEl.classList.add('hidden');
-      errorOverlay.classList.add('hidden');
-
-      // Route to appropriate playback engine
-      if (item.type === 'fm') {
-        fmOverlay.classList.remove('hidden');
-        document.getElementById('fmStationTitle').textContent = item.name;
-        document.getElementById('fmStationMeta').textContent = `${item.language || 'Hindi'} • ${item.category || 'FM Radio'} • Live Audio`;
-        playAudioStream(item.url, autoplay);
-      } else if (item.type === 'embed') {
-        embedEl.classList.remove('hidden');
-        embedEl.src = normalizeEmbedUrl(item.url);
-      } else {
-        videoEl.classList.remove('hidden');
-        playVideoStream(item.url, autoplay);
-      }
-
-      renderPlaylist();
-      if (window.lucide) lucide.createIcons();
-    }
-
-    /* =========================================================================
-       12. M3U PARSER & MASSIVE BULK STREAM LOADER (4,500–5,500+ CHANNELS)
-       ========================================================================= */
-    const LANG_CODE_MAP = {
-      hin: 'Hindi', hindi: 'Hindi',
-      bho: 'Bhojpuri', bhojpuri: 'Bhojpuri',
-      pan: 'Punjabi', punjabi: 'Punjabi',
-      mar: 'Marathi', marathi: 'Marathi',
-      guj: 'Gujarati', gujarati: 'Gujarati',
-      ben: 'Bengali', bengali: 'Bengali',
-      tam: 'Tamil', tamil: 'Tamil',
-      tel: 'Telugu', telugu: 'Telugu',
-      kan: 'Kannada', kannada: 'Kannada',
-      mal: 'Malayalam', malayalam: 'Malayalam',
-      urd: 'Urdu', urdu: 'Urdu',
-      san: 'Sanskrit', sanskrit: 'Sanskrit',
-      ori: 'Odia', odia: 'Odia',
-      asm: 'Assamese', assamese: 'Assamese',
-      ara: 'Arabic', arabic: 'Arabic',
-      spa: 'Spanish', spanish: 'Spanish',
-      fra: 'French', french: 'French',
-      rus: 'Russian', russian: 'Russian',
-      por: 'Portuguese', portuguese: 'Portuguese',
-      tur: 'Turkish', turkish: 'Turkish',
-      kor: 'Korean', korean: 'Korean',
-      jpn: 'Japanese', japanese: 'Japanese',
-      zho: 'Chinese', chinese: 'Chinese'
-    };
-
-    function detectChannelLanguage(rawLang, groupTitle, name, forcedLang) {
-      if (forcedLang) return forcedLang;
-      const combined = `${rawLang} ${groupTitle} ${name}`.toLowerCase();
-      if (/\b(english|eng)\b/.test((rawLang || '').toLowerCase())) return 'English';
-      for (const [key, label] of Object.entries(LANG_CODE_MAP)) {
-        if (new RegExp(`\\b${key}\\b`, 'i').test(combined)) return label;
-      }
-      if (rawLang) {
-        const first = rawLang.split(/[;,/]/)[0].trim();
-        if (first) return first.charAt(0).toUpperCase() + first.slice(1);
-      }
-      return 'International';
-    }
-
-    function detectSectionAndCategory(groupTitle, name, defaultSection) {
-      const g = `${groupTitle} ${name}`.toLowerCase();
-      if (defaultSection === 'Discovery & History' || /(discovery|history|documentary|science|wildlife|animal planet|nat geo|national geographic|nature|space|nasa)/.test(g)) {
-        let cat = 'Documentary';
-        if (/(history|heritage|ancient|इतिहास)/.test(g)) cat = 'History & Heritage';
-        else if (/(wildlife|animal|nature|planet)/.test(g)) cat = 'Wildlife & Nature';
-        else if (/(discovery|science|space|nasa)/.test(g)) cat = 'Discovery & Science';
-        return { section: 'Discovery & History', category: cat };
-      }
-      if (defaultSection === 'Cartoons & Kids' || /(cartoon|kids|animation|pogo|hungama|nick|disney|chhota|motu|patlu|anime)/.test(g)) {
-        return { section: 'Cartoons & Kids', category: 'Kids TV' };
-      }
-      let cat = 'Entertainment';
-      if (/(news|समाचार|न्यूज़|aaj tak|abp|ndtv|india tv|zeenews|republic|bharat)/.test(g)) cat = 'News';
-      else if (/(movie|cinema|film|goldmines|b4u|zee cinema|sony max|star gold)/.test(g)) cat = 'Movies';
-      else if (/(bhakti|devotional|aastha|sanskar|spiritual|satsang|mh1 shraddha)/.test(g)) cat = 'Devotional';
-      else if (/(music|mtv|9xm|mastiii|b4u music|sangeet|songs)/.test(g)) cat = 'Music';
-      else if (/(sport|cricket|football|dd sports|sony ten|star sports)/.test(g)) cat = 'Sports';
-      return { section: defaultSection || 'Live TV', category: cat };
-    }
-
-    function parseM3uText(m3uText, defaultSection = 'Live TV', opts = {}) {
-      const lines = m3uText.split(/\r?\n/);
-      const results = [];
-      let currentMeta = null;
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        if (line.startsWith('#EXTINF:')) {
-          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-          const groupMatch = line.match(/group-title="([^"]*)"/i);
-          const langMatch = line.match(/tvg-language="([^"]*)"/i);
-          const countryMatch = line.match(/tvg-country="([^"]*)"/i);
-          const commaIdx = line.lastIndexOf(',');
-          const name = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'Live Channel';
-
-          currentMeta = {
-            name: name || 'Live Channel',
-            logo: logoMatch ? logoMatch[1] : '',
-            group: groupMatch ? groupMatch[1] : '',
-            rawLang: langMatch ? langMatch[1] : '',
-            country: countryMatch ? countryMatch[1].toUpperCase() : (opts.country || 'INTL')
-          };
-        } else if (!line.startsWith('#') && /^https?:\/\//i.test(line)) {
-          if (seenUrls.has(line)) {
-            currentMeta = null;
-            continue;
-          }
-          const meta = currentMeta || { name: 'Live Stream', logo: '', group: '', rawLang: '', country: opts.country || 'INTL' };
-          const lang = detectChannelLanguage(meta.rawLang, meta.group, meta.name, opts.forcedLang);
-
-          // Strictly skip English channels unless explicitly forced as Indian/Hindi
-          if (lang.toLowerCase() === 'english' || /\b(english|eng)\b/i.test(meta.rawLang)) {
-            currentMeta = null;
-            continue;
-          }
-
-          const { section, category } = detectSectionAndCategory(meta.group, meta.name, defaultSection);
-          seenUrls.add(line);
-          results.push({
-            id: 'm3u-' + results.length + '-' + Math.random().toString(36).slice(2, 7),
-            name: meta.name,
-            type: 'tv',
-            section,
-            category,
-            language: lang,
-            rawLang: meta.rawLang,
-            country: opts.country || (lang === 'Hindi' || ['Bhojpuri', 'Punjabi', 'Marathi', 'Gujarati', 'Bengali', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Odia', 'Assamese'].includes(lang) ? 'IN' : meta.country),
-            url: line,
-            logo: meta.logo
-          });
-          currentMeta = null;
-        }
-      }
-      return results;
-    }
-
-    function openAddModal() {
-      const m = document.getElementById('addModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-
-    function closeAddModal() {
-      const m = document.getElementById('addModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    function addCustomSingleStream() {
-      const name = document.getElementById('customNameInput').value.trim();
-      const url = document.getElementById('customUrlInput').value.trim();
-      const section = document.getElementById('customSectionSelect').value;
-      const language = document.getElementById('customLangSelect').value;
-      if (!name || !url) return showToast('कृपया नाम और URL दोनों भरें', 'error');
-
-      const isEmbed = /youtube\.com|youtu\.be|archive\.org\/embed|drive\.google\.com/i.test(url);
-      const isFm = section === 'FM Radio' || /\.(mp3|aac|ogg)(\?|$)/i.test(url);
-
-      const newItem = {
-        id: 'cust-' + Date.now(),
-        name,
-        type: isFm ? 'fm' : (isEmbed ? 'embed' : 'tv'),
-        section,
-        category: 'Custom',
-        language,
-        country: 'IN',
-        url,
-        logo: ''
-      };
-
-      customItems.unshift(newItem);
-      localStorage.setItem('manish_kaushik_tv_custom_items', JSON.stringify(customItems));
-      allItems.unshift(newItem);
-      closeAddModal();
-      selectMode(section);
-      playItem(newItem, true);
-      showToast(`"${name}" जोड़ा गया`, 'success');
-    }
-
-    async function importM3uFromUrl() {
-      const url = document.getElementById('m3uUrlInput').value.trim();
-      if (!url) return showToast('कृपया M3U URL डालें', 'error');
-      showToast('प्लेलिस्ट लोड हो रही है...', 'info');
-      try {
-        const res = await fetch(url);
-        const txt = await res.text();
-        const items = parseM3uText(txt, 'Live TV');
-        if (!items.length) return showToast('कोई नया नॉन-इंग्लिश चैनल नहीं मिला', 'error');
-        allItems.push(...items);
-        closeAddModal();
-        selectMode('Live TV');
-        showToast(`${items.length} चैनल्स इम्पोर्ट हुए`, 'success');
-      } catch (e) {
-        showToast('M3U URL लोड नहीं हो सका', 'error');
-      }
-    }
-
-    function handleLocalVideoUpload(files) {
-      if (!files || !files.length) return;
-      Array.from(files).forEach((file, idx) => {
-        const blobUrl = URL.createObjectURL(file);
-        const item = {
-          id: 'local-vid-' + Date.now() + '-' + idx,
-          name: file.name,
-          type: 'tv',
-          section: activeMode === 'Exam Prep' ? 'Exam Prep' : 'Education',
-          category: 'Local Server',
-          language: 'Hindi',
-          country: 'IN',
-          url: blobUrl,
-          logo: 'https://placehold.co/80x80/78350f/fbbf24?text=LOCAL'
-        };
-        allItems.unshift(item);
-        if (idx === 0) {
-          selectMode(item.section);
-          playItem(item, true);
-        }
-      });
-      showToast(`${files.length} लोकल वीडियो सर्वर पर जोड़े गए`, 'success');
-    }
-
-    async function fetchBackgroundStreams(isManualRefresh = false) {
-      const badge = document.getElementById('bgFetchBadge');
-      const headerBadge = document.getElementById('headerTotalBadge');
-      badge.textContent = '📡 Loading 5,000+ Channels...';
-      if (headerBadge) headerBadge.textContent = '📡 Loading 5,000+ Channels...';
-
-      if (isManualRefresh) {
-        seenUrls = new Set(PRELOADED_ITEMS.map(i => i.url));
-        allItems = [...customItems, ...PRELOADED_ITEMS];
-        showToast('सभी 5,000+ लाइव चैनल्स और FM स्टेशन्स रीलोड हो रहे हैं...', 'info');
-      }
-
-      const feeds = [
-        { url: 'https://iptv-org.github.io/iptv/languages/hin.m3u', section: 'Live TV', opts: { forcedLang: 'Hindi', country: 'IN' } },
-        { url: 'https://iptv-org.github.io/iptv/countries/in.m3u', section: 'Live TV', opts: { country: 'IN' } },
-        { url: 'https://iptv-org.github.io/iptv/categories/documentary.m3u', section: 'Discovery & History', opts: {} },
-        { url: 'https://iptv-org.github.io/iptv/categories/science.m3u', section: 'Discovery & History', opts: {} },
-        { url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', section: 'Cartoons & Kids', opts: {} },
-        { url: 'https://iptv-org.github.io/iptv/categories/animation.m3u', section: 'Cartoons & Kids', opts: {} },
-        { url: 'https://iptv-org.github.io/iptv/index.m3u', section: 'Live TV', opts: {} }
-      ];
-
-      let totalAdded = 0;
-
-      // Fetch priority Hindi & Indian feeds first for instant UI update
-      for (const feed of feeds) {
-        try {
-          const res = await fetch(feed.url);
-          if (res.ok) {
-            const txt = await res.text();
-            const parsed = parseM3uText(txt, feed.section, feed.opts);
-            if (parsed.length) {
-              allItems.push(...parsed);
-              totalAdded += parsed.length;
-              const liveTvCount = allItems.filter(i => ['Live TV', 'Discovery & History', 'Cartoons & Kids'].includes(i.section)).length;
-              badge.textContent = `📡 ${liveTvCount.toLocaleString()}+ Live Channels`;
-              if (headerBadge) headerBadge.textContent = `📡 ${liveTvCount.toLocaleString()}+ Live Channels | हिंदी Priority`;
-              applyFilters();
-            }
-          }
-        } catch (e) {}
-      }
-
-      // Radio Browser API (India + World FM)
-      try {
-        const res = await fetch('https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/IN?limit=120&order=clickcount&reverse=true');
-        if (res.ok) {
-          const stations = await res.json();
-          stations.forEach(s => {
-            if (!s.url_resolved || seenUrls.has(s.url_resolved)) return;
-            seenUrls.add(s.url_resolved);
-            allItems.push({
-              id: 'rb-' + s.stationuuid,
-              name: s.name.trim() || 'India FM',
-              type: 'fm',
-              section: 'FM Radio',
-              category: 'Bollywood',
-              language: s.language ? (s.language.charAt(0).toUpperCase() + s.language.slice(1).split(',')[0]) : 'Hindi',
-              country: 'IN',
-              url: s.url_resolved,
-              logo: s.favicon || ''
-            });
-            totalAdded++;
-          });
-          applyFilters();
-        }
-      } catch (e) {}
-
-      const finalTvCount = allItems.filter(i => ['Live TV', 'Discovery & History', 'Cartoons & Kids'].includes(i.section)).length;
-      badge.textContent = `📡 ${finalTvCount.toLocaleString()}+ Live Channels (हिंदी Top)`;
-      if (headerBadge) headerBadge.textContent = `📡 ${finalTvCount.toLocaleString()}+ Live Channels | हिंदी Priority`;
-      if (isManualRefresh) {
-        showToast(`सफलतापूर्वक ${finalTvCount.toLocaleString()}+ लाइव चैनल्स लोड हो गए!`, 'success');
-      }
-    }
-
-    function playVideoStream(url, autoplay) {
-      const videoEl = document.getElementById('videoPlayer');
-      const errorOverlay = document.getElementById('errorOverlay');
-
-      if (url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
-        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
-        hlsInstance.loadSource(url);
-        hlsInstance.attachMedia(videoEl);
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (autoplay) videoEl.play().catch(() => {});
-        });
-        hlsInstance.on(Hls.Events.ERROR, (event, data) => {
-          if (data.fatal) {
-            errorOverlay.classList.remove('hidden');
-          }
-        });
-      } else {
-        videoEl.src = url;
-        videoEl.onerror = () => errorOverlay.classList.remove('hidden');
-        if (autoplay) videoEl.play().catch(() => {});
-      }
-    }
-
-    function playAudioStream(url, autoplay) {
-      const audioEl = document.getElementById('audioPlayer');
-      const eqBox = document.getElementById('fmEqContainer');
-
-      if (url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
-        hlsInstance = new Hls();
-        hlsInstance.loadSource(url);
-        hlsInstance.attachMedia(audioEl);
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (autoplay) audioEl.play().catch(() => {});
-        });
-      } else {
-        audioEl.src = url;
-        if (autoplay) audioEl.play().catch(() => {});
-      }
-
-      audioEl.onplay = () => {
-        eqBox.classList.remove('eq-paused');
-        document.getElementById('fmPlayPauseBtn').innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i><span>Pause FM</span>';
-        if (window.lucide) lucide.createIcons();
-      };
-      audioEl.onpause = () => {
-        eqBox.classList.add('eq-paused');
-        document.getElementById('fmPlayPauseBtn').innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>Play FM</span>';
-        if (window.lucide) lucide.createIcons();
-      };
-    }
-
-    function toggleFmPlayPause() {
-      const audioEl = document.getElementById('audioPlayer');
-      if (audioEl.paused) audioEl.play().catch(() => {});
-      else audioEl.pause();
-    }
-
-    function normalizeEmbedUrl(url) {
-      if (!url) return 'about:blank';
-      // Google Drive /file/d/ID/view -> /preview
-      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([^\/]+)/i);
-      if (driveMatch) return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
-
-      // YouTube standard embed with strict-origin-when-cross-origin & enablejsapi (Error 153 fix)
-      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube(?:-nocookie)?\.com\/embed\/)([^&?\/]+)/i);
-      if (ytMatch && ytMatch[1] !== 'videoseries') {
-        return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
-      }
-      return url;
-    }
-
-    function retryCurrentItem() {
-      if (currentItem) playItem(currentItem, true);
-    }
-
-    /* --- 3-SERVER SWITCHER --- */
-    function updateServerSwitcherVisibility(item) {
-      const bar = document.getElementById('serverSwitcherBar');
-      const show = item && ['Education', 'Exam Prep', 'Web Series', 'Classic Movies', 'Discovery & History', 'Cartoons & Kids'].includes(item.section);
-      bar.classList.toggle('hidden', !show);
-      bar.classList.toggle('flex', show);
-      if (show) {
-        activeServerNum = 1;
-        updateServerButtonsUI();
-        document.getElementById('archiveVideoSearchPanel').classList.add('hidden');
-        document.getElementById('archiveVideoSearchPanel').classList.remove('flex');
-        document.getElementById('archiveVideoQueryInput').value = item.archiveQuery || item.name.split('(')[0].trim();
-      }
-    }
-
-    function updateServerButtonsUI() {
-      [1, 2, 3].forEach(n => {
-        const btn = document.getElementById('srvBtn' + n);
-        if (!btn) return;
-        btn.className = activeServerNum === n
-          ? 'px-3 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500 text-slate-950 shadow'
-          : 'px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-obsidian-950 border border-slate-700 text-slate-300 hover:text-amber-300';
-      });
-    }
-
-    function switchPlayerServer(num) {
-      if (!currentItem) return;
-      activeServerNum = num;
-      updateServerButtonsUI();
-
-      const panel = document.getElementById('archiveVideoSearchPanel');
-      const videoEl = document.getElementById('videoPlayer');
-      const embedEl = document.getElementById('embedPlayer');
-      const fmOverlay = document.getElementById('fmOverlay');
-
-      if (num === 1) {
-        panel.classList.add('hidden');
-        panel.classList.remove('flex');
-        playItem(currentItem, true);
-        showToast('Server 1: Direct / Archive In-App सक्रिय', 'success');
-      } else if (num === 2) {
-        panel.classList.add('hidden');
-        panel.classList.remove('flex');
-        if (currentItem.ytId) {
-          videoEl.pause();
-          videoEl.classList.add('hidden');
-          fmOverlay.classList.add('hidden');
-          embedEl.classList.remove('hidden');
-          embedEl.src = `https://www.youtube.com/embed/${currentItem.ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
-          showToast('Server 2: YouTube Standard Embed लोड हो रहा है', 'info');
-        } else {
-          showToast('इस क्लास के लिए Server 3 (Archive Search) खोला जा रहा है', 'info');
-          switchPlayerServer(3);
-        }
-      } else if (num === 3) {
-        panel.classList.remove('hidden');
-        panel.classList.add('flex');
-        searchArchiveVideoClasses();
-      }
-    }
-
-    async function searchArchiveVideoClasses() {
-      const q = document.getElementById('archiveVideoQueryInput').value.trim();
-      if (!q) return showToast('कृपया कोई टॉपिक लिखें', 'error');
-      const resBox = document.getElementById('archiveVideoResults');
-      resBox.innerHTML = '<span class="text-amber-300">Internet Archive से वीडियो क्लासेस खोजी जा रही हैं...</span>';
-
-      try {
-        const url = `https://archive.org/advancedsearch.php?q=title:(${encodeURIComponent(q)})+AND+mediatype:(movies)&fl[]=identifier,title,year&rows=12&output=json`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const docs = (data.response && data.response.docs) || [];
-
-        if (!docs.length) {
-          resBox.innerHTML = '<span class="text-slate-400">कोई वीडियो नहीं मिला — दूसरा कीवर्ड आज़माएं।</span>';
-          return;
-        }
-
-        resBox.innerHTML = docs.map(d => {
-          const title = (Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier)).replace(/'/g, '').replace(/"/g, '');
-          return `
-            <button
-              onclick="playArchiveVideoInStage('${d.identifier}', '${title}')"
-              class="shrink-0 max-w-[220px] text-left px-3 py-2 rounded-xl bg-obsidian-950 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400 transition"
-            >
-              <div class="text-[11px] font-bold text-amber-200 truncate">${title}</div>
-              <div class="text-[10px] text-slate-400 mt-0.5">▶ Play In-App ${d.year ? '• ' + d.year : ''}</div>
-            </button>
-          `;
-        }).join('');
-      } catch (err) {
-        resBox.innerHTML = '<span class="text-red-400">सर्च में त्रुटि आई, कृपया दोबारा प्रयास करें।</span>';
-      }
-    }
-
-    function playArchiveVideoInStage(identifier, title) {
-      const videoEl = document.getElementById('videoPlayer');
-      const embedEl = document.getElementById('embedPlayer');
-      videoEl.pause();
-      videoEl.classList.add('hidden');
-      document.getElementById('fmOverlay').classList.add('hidden');
-      document.getElementById('errorOverlay').classList.add('hidden');
-      embedEl.classList.remove('hidden');
-      embedEl.src = `https://archive.org/embed/${identifier}`;
-      document.getElementById('currentChannelName').textContent = title;
-      showToast(`Playing In-App: ${title}`, 'success');
-    }
-
-    /* =========================================================================
-       8. REMOTE CONTROLS, SLEEP TIMER, NOTES & FAVORITES
-       ========================================================================= */
-    function prevChannel() {
-      if (!filteredItems.length) return;
-      const idx = filteredItems.findIndex(i => currentItem && i.id === currentItem.id);
-      const prevIdx = idx <= 0 ? filteredItems.length - 1 : idx - 1;
-      playItem(filteredItems[prevIdx], true);
-    }
-
-    function nextChannel() {
-      if (!filteredItems.length) return;
-      const idx = filteredItems.findIndex(i => currentItem && i.id === currentItem.id);
-      const nextIdx = idx < 0 || idx >= filteredItems.length - 1 ? 0 : idx + 1;
-      playItem(filteredItems[nextIdx], true);
-    }
-
-    function setVolume(val) {
-      const v = parseFloat(val);
-      document.getElementById('videoPlayer').volume = v;
-      document.getElementById('audioPlayer').volume = v;
-    }
-
-    function toggleMute() {
-      const vEl = document.getElementById('videoPlayer');
-      const aEl = document.getElementById('audioPlayer');
-      const muted = !vEl.muted;
-      vEl.muted = muted;
-      aEl.muted = muted;
-      document.getElementById('muteBtn').innerHTML = muted
-        ? '<i data-lucide="volume-x" class="w-4 h-4 text-red-400"></i>'
-        : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function setHlsQuality(val) {
-      if (!hlsInstance) return;
-      const targetH = parseInt(val, 10);
-      if (targetH === -1) {
-        hlsInstance.currentLevel = -1;
-        showToast('Quality: Auto', 'info');
-      } else {
-        const idx = hlsInstance.levels.findIndex(l => l.height <= targetH);
-        hlsInstance.currentLevel = idx >= 0 ? idx : -1;
-        showToast(`Quality: ${targetH}p`, 'info');
-      }
-    }
-
-    async function togglePiP() {
-      const vEl = document.getElementById('videoPlayer');
-      try {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        else if (!vEl.classList.contains('hidden')) await vEl.requestPictureInPicture();
-      } catch (e) {
-        showToast('PiP केवल वीडियो स्ट्रीम पर उपलब्ध है', 'info');
-      }
-    }
-
-    function toggleTheaterMode() {
-      isTheaterMode = !isTheaterMode;
-      const pCol = document.getElementById('playerCol');
-      const sCol = document.getElementById('sidebarCol');
-      pCol.classList.toggle('lg:col-span-8', !isTheaterMode);
-      pCol.classList.toggle('lg:col-span-12', isTheaterMode);
-      sCol.classList.toggle('lg:col-span-4', !isTheaterMode);
-      sCol.classList.toggle('lg:col-span-12', isTheaterMode);
-    }
-
-    function toggleFullscreen() {
-      const stage = document.getElementById('playerStageWrapper');
-      if (!document.fullscreenElement) stage.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
-    }
-
-    function toggleCurrentFavorite() {
-      if (!currentItem) return;
-      if (favorites.includes(currentItem.id)) {
-        favorites = favorites.filter(id => id !== currentItem.id);
-        showToast('Favorite से हटाया गया', 'info');
-      } else {
-        favorites.push(currentItem.id);
-        showToast('Favorite में जोड़ा गया', 'success');
-      }
-      localStorage.setItem('manish_kaushik_tv_favs', JSON.stringify(favorites));
-      updateFavoriteBtnUI();
-      renderPlaylist();
-    }
-
-    function updateFavoriteBtnUI() {
-      const isFav = currentItem && favorites.includes(currentItem.id);
-      const btn = document.getElementById('favToggleBtn');
-      const txt = document.getElementById('favToggleText');
-      btn.className = isFav
-        ? 'px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400 text-xs font-bold text-amber-300 flex items-center gap-1.5 transition shrink-0'
-        : 'px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 hover:border-amber-400 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition shrink-0';
-      txt.textContent = isFav ? 'Favorited' : 'Favorite';
-    }
-
-    function setSleepTimer(mins) {
-      if (sleepTimerId) { clearInterval(sleepTimerId); sleepTimerId = null; }
-      const m = parseInt(mins, 10);
-      const badge = document.getElementById('sleepCountdownBadge');
-      if (!m) {
-        badge.classList.add('hidden');
-        return;
-      }
-      sleepRemainingSec = m * 60;
-      badge.classList.remove('hidden');
-      showToast(`Sleep Timer: ${m} मिनट सेट`, 'info');
-      sleepTimerId = setInterval(() => {
-        sleepRemainingSec--;
-        const mm = Math.floor(sleepRemainingSec / 60);
-        const ss = String(sleepRemainingSec % 60).padStart(2, '0');
-        badge.textContent = `${mm}:${ss}`;
-        if (sleepRemainingSec <= 0) {
-          clearInterval(sleepTimerId);
-          badge.classList.add('hidden');
-          document.getElementById('sleepTimerSelect').value = '0';
-          document.getElementById('videoPlayer').pause();
-          document.getElementById('audioPlayer').pause();
-          showToast('Sleep Timer पूरा हुआ — प्लेबैक रोका गया', 'info');
-        }
-      }, 1000);
-    }
-
-    function toggleStudyNotes() {
-      const body = document.getElementById('studyNotesBody');
-      const chev = document.getElementById('notesChevron');
-      const isHidden = body.classList.contains('hidden');
-      body.classList.toggle('hidden', !isHidden);
-      body.classList.toggle('flex', isHidden);
-      chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
-    }
-
-    function saveStudyNotes() {
-      const text = document.getElementById('studyNotesArea').value;
-      localStorage.setItem('manish_kaushik_tv_study_notes', text);
-      document.getElementById('notesSavedStatus').textContent = 'Saved just now ✓';
-    }
-
-    function downloadStudyNotes() {
-      const text = document.getElementById('studyNotesArea').value || 'मनीष कौशिक टीवी चैनल स्टडी नोट्स';
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Manish_Kaushik_TV_Channel_Study_Notes.txt';
-      a.click();
-    }
-
-    function searchOldMovie(platform) {
-      const q = document.getElementById('oldMovieQueryInput').value.trim() || 'Classic Hindi Movie';
-      const enc = encodeURIComponent(q);
-      if (platform === 'archive') window.open(`https://archive.org/search?query=${enc}+AND+mediatype:movies`, '_blank');
-      else if (platform === 'google') window.open(`https://www.google.com/search?tbm=vid&q=${enc}+full+movie`, '_blank');
-      else window.open(`https://www.youtube.com/results?search_query=${enc}+full+movie`, '_blank');
-    }
-
-    /* =========================================================================
-       9. TAB 9: FREE BOOKS & IN-APP READER
-       ========================================================================= */
-    function renderBooksGrid() {
-      const grid = document.getElementById('booksGrid');
-      grid.innerHTML = displayedBooks.map((b, idx) => {
-        const cover = b.source === 'archive'
-          ? `https://archive.org/services/img/${b.identifier}`
-          : `https://placehold.co/240x320/141b2d/f59e0b?text=${encodeURIComponent(b.title.slice(0, 8))}`;
-        const fallback = `https://placehold.co/240x320/141b2d/f59e0b?text=BOOK`;
-
-        return `
-          <div class="bg-obsidian-900/90 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-3.5 flex flex-col justify-between gap-3 transition">
-            <div class="flex gap-3">
-              <img src="${cover}" onerror="this.src='${fallback}'" loading="lazy" alt="" class="w-16 h-24 rounded-xl object-cover bg-obsidian-950 border border-slate-800 shrink-0" />
-              <div class="min-w-0 flex-1">
-                <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-bold">${b.category || 'Book'}</span>
-                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 mt-1">${b.title}</h4>
-                <p class="text-[11px] text-slate-400 truncate mt-0.5">${b.author || 'Free Library'}</p>
-              </div>
-            </div>
-            <button onclick="openDisplayedBook(${idx})" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
-              📖 इसी में पढ़ें (In-App)
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openDisplayedBook(idx) {
-      const b = displayedBooks[idx];
-      if (b) openBookInReader(b, 'Free Books');
-    }
-
-    async function searchArchiveBooks() {
-      const q = document.getElementById('bookArchiveSearchInput').value.trim();
-      if (!q) return showToast('कृपया किताब का नाम लिखें', 'error');
-      showToast(`"${q}" की किताबें खोजी जा रही हैं...`, 'info');
-
-      try {
-        const res = await fetch(`https://archive.org/advancedsearch.php?q=title:(${encodeURIComponent(q)})+AND+mediatype:(texts)&fl[]=identifier,title,creator,year&rows=15&output=json`);
-        const data = await res.json();
-        const docs = (data.response && data.response.docs) || [];
-        if (!docs.length) return showToast('कोई किताब नहीं मिली', 'error');
-
-        displayedBooks = docs.map(d => ({
-          id: 'arch-' + d.identifier,
-          title: Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier),
-          author: Array.isArray(d.creator) ? d.creator[0] : (d.creator || 'Internet Archive'),
-          category: 'Archive Search',
-          year: d.year || '',
-          source: 'archive',
-          identifier: d.identifier
-        }));
-        document.getElementById('resetBooksBtn').classList.remove('hidden');
-        renderBooksGrid();
-      } catch (e) {
-        showToast('Archive सर्च में समस्या आई', 'error');
-      }
-    }
-
-    function resetBooksToCurated() {
-      displayedBooks = [...CURATED_BOOKS];
-      document.getElementById('resetBooksBtn').classList.add('hidden');
-      document.getElementById('bookArchiveSearchInput').value = '';
-      renderBooksGrid();
-    }
-
-    function handleLocalBookUpload(files) {
-      if (!files || !files.length) return;
-      const file = files[0];
-      const ext = file.name.split('.').pop().toLowerCase();
-      if (ext === 'pdf') {
-        const blobUrl = URL.createObjectURL(file);
-        openBookInReader({
-          title: file.name, author: 'Local PDF', category: 'My Device', source: 'local-pdf', blobUrl
-        }, 'Free Books');
-      } else {
-        openBookInReader({
-          title: file.name, author: 'Local Text', category: 'My Device', source: 'local-txt', fileRef: file
-        }, 'Free Books');
-      }
-    }
-
-    function openBookInReader(book, returnTo = 'Free Books') {
-      readerReturnMode = returnTo;
-      document.getElementById('mediaWorkspace').classList.add('hidden');
-      document.getElementById('megaHubWorkspace').classList.add('hidden');
-      document.getElementById('booksWorkspace').classList.remove('hidden');
-
-      document.getElementById('booksLibraryView').classList.add('hidden');
-      const rView = document.getElementById('bookReaderView');
-      rView.classList.remove('hidden');
-      rView.classList.add('flex');
-
-      document.getElementById('readerBookTitle').textContent = book.title;
-      document.getElementById('readerBookMeta').textContent = `${book.author || ''} • ${book.category || ''}`;
-
-      const iframeEl = document.getElementById('bookIframeReader');
-      const textEl = document.getElementById('bookTextReader');
-      const textCtrl = document.getElementById('readerTextControls');
-
-      iframeEl.classList.add('hidden');
-      textEl.classList.add('hidden');
-      textCtrl.classList.add('hidden');
-      textCtrl.classList.remove('flex');
-      iframeEl.src = 'about:blank';
-
-      if (book.source === 'archive') {
-        iframeEl.classList.remove('hidden');
-        iframeEl.src = `https://archive.org/embed/${book.identifier}?ui=embed`;
-      } else if (book.source === 'iframe-url') {
-        iframeEl.classList.remove('hidden');
-        iframeEl.src = book.embedUrl;
-      } else if (book.source === 'local-pdf') {
-        iframeEl.classList.remove('hidden');
-        iframeEl.src = book.blobUrl;
-      } else if (book.source === 'builtin-text') {
-        textEl.classList.remove('hidden');
-        textCtrl.classList.remove('hidden');
-        textCtrl.classList.add('flex');
-        textEl.textContent = book.text || '';
-      } else if (book.source === 'wikibooks') {
-        textEl.classList.remove('hidden');
-        textCtrl.classList.remove('hidden');
-        textCtrl.classList.add('flex');
-        textEl.textContent = 'Wikibooks से पूरा अध्याय लोड हो रहा है...';
-        fetch(`https://${book.wikiLang || 'en'}.wikibooks.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(book.wikiTitle)}&format=json&origin=*`)
-          .then(r => r.json())
-          .then(d => {
-            const pages = d?.query?.pages || {};
-            const firstKey = Object.keys(pages)[0];
-            const extract = firstKey && pages[firstKey]?.extract;
-            textEl.textContent = extract
-              ? `${book.title}\n${'='.repeat(40)}\n\n${extract}`
-              : 'इस अध्याय का टेक्स्ट उपलब्ध नहीं हो सका।';
-          })
-          .catch(() => { textEl.textContent = 'Wikibooks डेटा लोड करने में त्रुटि आई।'; });
-      } else if (book.source === 'local-txt' && book.fileRef) {
-        textEl.classList.remove('hidden');
-        textCtrl.classList.remove('hidden');
-        textCtrl.classList.add('flex');
-        const reader = new FileReader();
-        reader.onload = e => { textEl.textContent = e.target.result; };
-        reader.readAsText(book.fileRef);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function closeBookReader() {
-      document.getElementById('bookIframeReader').src = 'about:blank';
-      const rView = document.getElementById('bookReaderView');
-      rView.classList.add('hidden');
-      rView.classList.remove('flex');
-      document.getElementById('booksLibraryView').classList.remove('hidden');
-
-      if (readerReturnMode === 'Mega Hub') {
-        document.getElementById('booksWorkspace').classList.add('hidden');
-        document.getElementById('megaHubWorkspace').classList.remove('hidden');
-      }
-    }
-
-    function setReaderTheme(theme) {
-      const el = document.getElementById('bookTextReader');
-      el.classList.remove('reader-theme-dark', 'reader-theme-sepia', 'reader-theme-light');
-      el.classList.add('reader-theme-' + theme);
-    }
-
-    function changeReaderFontSize(delta) {
-      readerFontSize = Math.max(13, Math.min(28, readerFontSize + delta));
-      document.getElementById('bookTextReader').style.fontSize = readerFontSize + 'px';
-    }
-
-    function toggleReaderFullscreen() {
-      const st = document.getElementById('bookReaderStage');
-      if (!document.fullscreenElement) st.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
-    }
-
-    /* =========================================================================
-       10. TAB 10: 🌐 फ्री डेटा & ई-लाइब्रेरी HUB (MULTI-SITE AGGREGATOR)
-       ========================================================================= */
-    function renderMegaHubStaticUI() {
-      document.getElementById('megaTopicChips').innerHTML =
-        '<span class="text-[11px] text-slate-400 font-semibold shrink-0 mr-1">टॉपिक चुनें:</span>' +
-        MEGA_TOPIC_CHIPS.map(t => `
-          <button onclick="quickMegaTopic('${t}')" class="shrink-0 px-3 py-1 rounded-full bg-obsidian-950 hover:bg-amber-500/20 border border-slate-800 hover:border-amber-400/60 text-[11px] font-semibold text-amber-200 transition">
-            ${t}
-          </button>
-        `).join('');
-
-      document.getElementById('megaHubSearchInput').value = megaHubQuery;
-      renderMegaSourceTabs();
-      renderMegaPortals(megaHubQuery);
-    }
-
-    function renderMegaSourceTabs() {
-      document.getElementById('megaSourceTabs').innerHTML = MEGA_SOURCE_TABS.map(s => {
-        const active = megaHubActiveSource === s.key;
-        return `
-          <button onclick="selectMegaSource('${s.key}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border ${
-            active
-              ? 'bg-amber-500 border-amber-400 text-slate-950'
-              : 'bg-obsidian-950 border-slate-800 text-slate-300 hover:text-amber-300'
-          }">${s.label}</button>
-        `;
-      }).join('');
-    }
-
-    function selectMegaSource(key) {
-      megaHubActiveSource = key;
-      renderMegaSourceTabs();
-      renderMegaHubResults();
-    }
-
-    function quickMegaTopic(topic) {
-      document.getElementById('megaHubSearchInput').value = topic;
-      runMegaHubSearch();
-    }
-
-    function renderMegaPortals(query) {
-      const q = encodeURIComponent(query.trim() || 'Python');
-      document.getElementById('megaPortalTopicLabel').textContent = query;
-
-      const directorySites = [
-        { name: 'Internet Archive', sourceKey: 'Internet Archive', tag: 'Books & Videos', color: 'from-yellow-600/25 to-amber-900/40', extUrl: `https://archive.org/search?query=${q}` },
-        { name: 'Open Library', sourceKey: 'Open Library', tag: 'Borrow & Read', color: 'from-cyan-600/25 to-sky-900/40', extUrl: `https://openlibrary.org/search?q=${q}` },
-        { name: 'Project Gutenberg', sourceKey: 'Project Gutenberg', tag: '70,000+ eBooks', color: 'from-purple-600/25 to-violet-900/40', extUrl: `https://www.gutenberg.org/ebooks/search/?query=${q}` },
-        { name: 'Wikibooks', sourceKey: 'Wikibooks', tag: 'Free Textbooks', color: 'from-emerald-600/25 to-teal-900/40', extUrl: `https://en.wikibooks.org/w/index.php?search=${q}` },
-        { name: 'DOAB Open Books', sourceKey: 'DOAB', tag: 'Academic PDFs', color: 'from-blue-600/25 to-indigo-900/40', extUrl: `https://directory.doabooks.org/discover?query=${q}` },
-        { name: 'Wikimedia Commons', sourceKey: 'Wikimedia Commons', tag: 'Edu Videos & PDF', color: 'from-rose-600/25 to-red-900/40', extUrl: `https://commons.wikimedia.org/w/index.php?search=${q}` },
-        { name: 'NCERT / DIKSHA', sourceKey: 'NPTEL / MIT OCW / NCERT', tag: 'Indian Textbooks', color: 'from-orange-600/25 to-amber-900/40', extUrl: `https://epathshala.nic.in/` },
-        { name: 'NPTEL / MIT OCW', sourceKey: 'NPTEL / MIT OCW / NCERT', tag: 'IIT & MIT Courses', color: 'from-teal-600/25 to-emerald-900/40', extUrl: `https://ocw.mit.edu/search/?q=${q}` }
-      ];
-
-      document.getElementById('megaPortalsGrid').innerHTML = directorySites.map(p => {
-        const isSelected = megaHubActiveSource === p.sourceKey;
-        return `
-          <div
-            onclick="selectMegaSource('${p.sourceKey}')"
-            class="cursor-pointer group bg-gradient-to-br ${p.color} bg-obsidian-900 hover:border-amber-400/80 border ${isSelected ? 'border-amber-400 ring-1 ring-amber-400/50' : 'border-slate-800'} rounded-xl p-2.5 flex flex-col justify-between gap-1.5 transition hover:-translate-y-0.5"
-          >
-            <div class="flex items-start justify-between gap-1">
-              <span class="text-xs font-bold text-white group-hover:text-amber-300 leading-tight">${p.name}</span>
-              <a href="${p.extUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open Official Site" class="text-slate-400 hover:text-amber-300 shrink-0">
-                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-              </a>
-            </div>
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] text-slate-300 truncate">${p.tag}</span>
-              <span class="px-1.5 py-0.5 rounded bg-black/40 text-[9px] font-bold text-amber-300">Filter</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    async function runMegaHubSearch() {
-      const q = document.getElementById('megaHubSearchInput').value.trim() || 'Python';
-      megaHubQuery = q;
-      megaHubInitialized = true;
-      localStorage.setItem('manish_kaushik_tv_mega_query', q);
-
-      renderMegaPortals(q);
-
-      const loader = document.getElementById('megaHubLoading');
-      loader.classList.remove('hidden');
-      loader.classList.add('flex');
-      document.getElementById('megaHubTotalBadge').textContent = 'Searching 7 Free Sites...';
-
-      const encQ = encodeURIComponent(q);
-
-      const [
-        archBooksRes,
-        archVideosRes,
-        olRes,
-        gutRes,
-        wikiEnRes,
-        wikiHiRes,
-        doabRes,
-        commonsRes
-      ] = await Promise.allSettled([
-        fetch(`https://archive.org/advancedsearch.php?q=title:(${encQ})+AND+mediatype:(texts)&fl[]=identifier,title,creator,year,language&rows=10&output=json`).then(r => r.json()),
-        fetch(`https://archive.org/advancedsearch.php?q=title:(${encQ})+AND+mediatype:(movies)&fl[]=identifier,title,creator,year,language&rows=8&output=json`).then(r => r.json()),
-        fetch(`https://openlibrary.org/search.json?q=${encQ}&limit=10`).then(r => r.json()),
-        fetch(`https://gutendex.com/books/?search=${encQ}`).then(r => r.json()),
-        fetch(`https://en.wikibooks.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=8&format=json&origin=*`).then(r => r.json()),
-        fetch(`https://hi.wikibooks.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=5&format=json&origin=*`).then(r => r.json()),
-        fetch(`https://directory.doabooks.org/rest/search?query=${encQ}&expand=metadata`).then(r => r.json()),
-        fetch(`https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch=${encQ}+filetype:pdf|webm|ogv&srlimit=8&format=json&origin=*`).then(r => r.json())
-      ]);
-
-      const aggregated = [];
-
-      // 0. Curated NPTEL / MIT OCW / NCERT matching topic
-      const qLower = q.toLowerCase();
-      CURATED_MULTI_SITE_INDEX.forEach(item => {
-        if (
-          item.title.toLowerCase().includes(qLower) ||
-          item.keywords.includes(qLower) ||
-          qLower.split(/\s+/).some(w => w.length > 2 && item.keywords.includes(w))
-        ) {
-          aggregated.push({ ...item });
-        }
-      });
-
-      // 1. Internet Archive — Books
-      if (archBooksRes.status === 'fulfilled' && archBooksRes.value?.response?.docs) {
-        archBooksRes.value.response.docs.forEach(d => {
-          aggregated.push({
-            id: 'mega-arch-bk-' + d.identifier,
-            source: 'Internet Archive',
-            resourceType: 'BOOK',
-            title: Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier),
-            author: Array.isArray(d.creator) ? d.creator[0] : (d.creator || 'Internet Archive'),
-            year: d.year || '',
-            language: Array.isArray(d.language) ? d.language[0] : (d.language || 'English'),
-            cover: `https://archive.org/services/img/${d.identifier}`,
-            inAppBook: { source: 'archive', identifier: d.identifier },
-            extUrl: `https://archive.org/details/${d.identifier}`
-          });
-        });
-      }
-
-      // 2. Internet Archive — Educational Videos
-      if (archVideosRes.status === 'fulfilled' && archVideosRes.value?.response?.docs) {
-        archVideosRes.value.response.docs.forEach(d => {
-          const title = Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier);
-          aggregated.push({
-            id: 'mega-arch-vid-' + d.identifier,
-            source: 'Internet Archive',
-            resourceType: 'VIDEO',
-            title,
-            author: Array.isArray(d.creator) ? d.creator[0] : (d.creator || 'Archive Video Lecture'),
-            year: d.year || 'Video',
-            language: Array.isArray(d.language) ? d.language[0] : (d.language || 'English'),
-            cover: `https://archive.org/services/img/${d.identifier}`,
-            inAppVideo: { type: 'embed', url: `https://archive.org/embed/${d.identifier}`, archiveQuery: title },
-            extUrl: `https://archive.org/details/${d.identifier}`
-          });
-        });
-      }
-
-      // 3. Open Library
-      if (olRes.status === 'fulfilled' && olRes.value?.docs) {
-        olRes.value.docs.forEach(d => {
-          const iaId = Array.isArray(d.ia) && d.ia.length ? d.ia[0] : null;
-          aggregated.push({
-            id: 'mega-ol-' + (d.key || Math.random()),
-            source: 'Open Library',
-            resourceType: 'BOOK',
-            title: d.title || 'Untitled',
-            author: (d.author_name && d.author_name[0]) || 'Open Library',
-            year: d.first_publish_year || '',
-            language: (d.language && d.language[0]) || 'English',
-            cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
-            inAppBook: iaId
-              ? { source: 'archive', identifier: iaId }
-              : { source: 'iframe-url', embedUrl: d.key ? `https://openlibrary.org${d.key}` : `https://openlibrary.org/search?q=${encQ}` },
-            extUrl: d.key ? `https://openlibrary.org${d.key}` : `https://openlibrary.org/search?q=${encQ}`
-          });
-        });
-      }
-
-      // 4. Project Gutenberg (Gutendex)
-      if (gutRes.status === 'fulfilled' && gutRes.value?.results) {
-        gutRes.value.results.slice(0, 8).forEach(b => {
-          const formats = b.formats || {};
-          const htmlUrl = formats['text/html'] || formats['text/html; charset=utf-8'] || `https://www.gutenberg.org/ebooks/${b.id}`;
-          aggregated.push({
-            id: 'mega-gut-' + b.id,
-            source: 'Project Gutenberg',
-            resourceType: 'BOOK',
-            title: b.title || 'Gutenberg eBook',
-            author: (b.authors && b.authors[0]?.name) || 'Project Gutenberg',
-            year: 'Free eBook',
-            language: (b.languages && b.languages[0]) || 'English',
-            cover: formats['image/jpeg'] || '',
-            inAppBook: { source: 'iframe-url', embedUrl: htmlUrl },
-            extUrl: htmlUrl
-          });
-        });
-      }
-
-      // 5. Wikibooks (English & Hindi Study Material / Textbooks)
-      [
-        { res: wikiEnRes, lang: 'English', code: 'en' },
-        { res: wikiHiRes, lang: 'Hindi', code: 'hi' }
-      ].forEach(({ res, lang, code }) => {
-        if (res.status === 'fulfilled' && res.value?.query?.search) {
-          res.value.query.search.forEach(w => {
-            aggregated.push({
-              id: `mega-wb-${code}-${w.pageid}`,
-              source: 'Wikibooks',
-              resourceType: 'STUDY',
-              title: w.title,
-              author: `${lang} Wikibooks Open Textbook`,
-              year: 'Textbook',
-              language: lang,
-              cover: `https://placehold.co/240x320/064e3b/34d399?text=WIKIBOOK`,
-              inAppBook: { source: 'wikibooks', wikiTitle: w.title, wikiLang: code },
-              extUrl: `https://${code}.wikibooks.org/wiki/${encodeURIComponent(w.title.replace(/ /g, '_'))}`
-            });
-          });
-        }
-      });
-
-      // 6. DOAB (Directory of Open Access Books)
-      if (doabRes.status === 'fulfilled' && Array.isArray(doabRes.value)) {
-        doabRes.value.slice(0, 8).forEach((item, idx) => {
-          const meta = item.metadata || [];
-          const getMeta = key => (meta.find(m => m.key === key)?.value) || '';
-          const title = item.name || getMeta('dc.title') || 'DOAB Open Access Book';
-          const author = getMeta('dc.contributor.author') || 'DOAB Academic Press';
-          const handleUrl = item.handle ? `https://directory.doabooks.org/handle/${item.handle}` : `https://directory.doabooks.org/discover?query=${encQ}`;
-          aggregated.push({
-            id: 'mega-doab-' + (item.id || idx),
-            source: 'DOAB',
-            resourceType: 'BOOK',
-            title,
-            author,
-            year: getMeta('dc.date.issued') || 'Open Access',
-            language: getMeta('dc.language.iso') || 'English',
-            cover: `https://placehold.co/240x320/1e3a8a/93c5fd?text=DOAB+PDF`,
-            inAppBook: { source: 'iframe-url', embedUrl: handleUrl },
-            extUrl: handleUrl
-          });
-        });
-      }
-
-      // 7. Wikimedia Commons (Educational PDFs & Videos)
-      if (commonsRes.status === 'fulfilled' && commonsRes.value?.query?.search) {
-        commonsRes.value.query.search.forEach(c => {
-          const cleanTitle = c.title.replace(/^File:/i, '');
-          const isVid = /\.(webm|ogv|mp4)$/i.test(cleanTitle);
-          const pageUrl = `https://commons.wikimedia.org/wiki/${encodeURIComponent(c.title.replace(/ /g, '_'))}`;
-          aggregated.push({
-            id: 'mega-comm-' + c.pageid,
-            source: 'Wikimedia Commons',
-            resourceType: isVid ? 'VIDEO' : 'STUDY',
-            title: cleanTitle,
-            author: 'Wikimedia Commons Open Media',
-            year: isVid ? 'Video' : 'PDF/Doc',
-            language: 'English',
-            cover: `https://placehold.co/240x320/7f1d1d/fca5a5?text=${isVid ? 'COMMONS+VID' : 'COMMONS+PDF'}`,
-            inAppBook: !isVid ? { source: 'iframe-url', embedUrl: pageUrl } : null,
-            inAppVideo: isVid ? { type: 'embed', url: pageUrl, archiveQuery: q } : null,
-            extUrl: pageUrl
-          });
-        });
-      }
-
-      megaHubItems = aggregated;
-      loader.classList.add('hidden');
-      loader.classList.remove('flex');
-      document.getElementById('megaHubTotalBadge').textContent = `${aggregated.length} Multi-Site Results`;
-      renderMegaHubResults();
-    }
-
-    function getFilteredMegaItems() {
-      const langF = document.getElementById('megaLangFilter').value;
-      const fmtF = document.getElementById('megaFormatFilter').value;
-
-      return megaHubItems.filter(item => {
-        if (megaHubActiveSource !== 'ALL' && item.source !== megaHubActiveSource) return false;
-        if (langF !== 'ALL') {
-          const l = (item.language || '').toLowerCase();
-          if (langF === 'Hindi' && !l.includes('hin') && !l.includes('hi')) return false;
-          if (langF === 'English' && !l.includes('eng') && !l.includes('en')) return false;
-          if (langF === 'Sanskrit' && !l.includes('san') && !l.includes('sa')) return false;
-        }
-        if (fmtF !== 'ALL' && item.resourceType !== fmtF) return false;
-        return true;
-      });
-    }
-
-    function renderMegaHubResults() {
-      const list = getFilteredMegaItems();
-      document.getElementById('megaApiCountLabel').textContent = `Showing ${list.length} results for "${megaHubQuery}"`;
-      const grid = document.getElementById('megaApiResultsGrid');
-
-      if (!list.length) {
-        grid.innerHTML = `
-          <div class="col-span-full py-12 text-center text-slate-400 bg-obsidian-900/60 border border-slate-800 rounded-2xl">
-            <i data-lucide="search-x" class="w-9 h-9 mx-auto mb-2 opacity-40"></i>
-            <p class="text-sm font-semibold text-slate-300">इस फ़िल्टर में कोई रिज़ल्ट नहीं मिला</p>
-            <p class="text-xs mt-1">ऊपर "सभी साइटें (All Sites)" या "सभी प्रकार (All Types)" चुनें।</p>
-          </div>
-        `;
-        if (window.lucide) lucide.createIcons();
-        return;
-      }
-
-      grid.innerHTML = list.map((item, idx) => {
-        const fallback = `https://placehold.co/240x320/141b2d/f59e0b?text=${encodeURIComponent(item.source.slice(0, 6))}`;
-        const typeBadge = item.resourceType === 'VIDEO'
-          ? '<span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 text-[9px] font-extrabold">🎬 VIDEO</span>'
-          : item.resourceType === 'STUDY'
-            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-extrabold">📝 STUDY</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-extrabold">📕 BOOK</span>';
-
-        return `
-          <div class="bg-obsidian-900/90 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-3.5 flex gap-3 transition">
-            <img src="${item.cover || fallback}" onerror="this.src='${fallback}'" loading="lazy" alt="" class="w-16 h-24 rounded-xl object-cover bg-obsidian-950 border border-slate-800 shrink-0" />
-            <div class="flex flex-col justify-between min-w-0 flex-1">
-              <div>
-                <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-bold truncate">${item.source}</span>
-                  ${typeBadge}
-                </div>
-                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2">${item.title}</h4>
-                <p class="text-[11px] text-slate-400 truncate mt-0.5">${item.author}</p>
-              </div>
-              <div class="flex items-center gap-1.5 mt-2 pt-2 border-t border-slate-800/80">
-                ${item.resourceType === 'VIDEO' ? `
-                  <button onclick="openMegaItemInApp(${idx})" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition truncate">
-                    ▶ इसी में चलाएं
-                  </button>
-                ` : `
-                  <button onclick="openMegaItemInApp(${idx})" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition truncate">
-                    📖 इसी में पढ़ें
-                  </button>
-                `}
-                <a href="${item.extUrl}" target="_blank" rel="noopener noreferrer" title="Source Link" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition">
-                  🔗
-                </a>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openMegaItemInApp(idx) {
-      const list = getFilteredMegaItems();
-      const item = list[idx];
-      if (!item) return;
-
-      if (item.resourceType === 'VIDEO' && item.inAppVideo) {
-        selectMode('Education');
-        playItem({
-          id: item.id,
-          name: item.title,
-          type: item.inAppVideo.type || 'embed',
-          section: 'Education',
-          category: item.source,
-          language: item.language || 'English',
-          country: 'INTL',
-          url: item.inAppVideo.url,
-          archiveQuery: item.inAppVideo.archiveQuery || item.title,
-          logo: item.cover
-        }, true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast(`▶ Playing in Main Player: ${item.title}`, 'success');
-      } else if (item.inAppBook) {
-        openBookInReader({
-          title: item.title,
-          author: item.author,
-          category: item.source,
-          ...item.inAppBook
-        }, 'Mega Hub');
-      }
-    }
-
-    function importM3uFromFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const items = parseM3uText(e.target.result, 'Live TV');
-        if (!items.length) return showToast('फाइल में कोई चैनल नहीं मिला', 'error');
-        allItems = [...items, ...allItems];
-        closeAddModal();
-        selectMode('Live TV');
-        showToast(`${items.length} चैनल्स इम्पोर्ट हुए`, 'success');
-      };
-      reader.readAsText(file);
-    }
-
-    /* =========================================================================
-       13. KEYBOARD SHORTCUTS & TOAST SYSTEM
-       ========================================================================= */
-    function handleKeyboardShortcuts(e) {
-      const tag = document.activeElement.tagName;
-      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
-        e.preventDefault();
-        if (activeMode === 'Free Books') document.getElementById('bookArchiveSearchInput').focus();
-        else if (activeMode === 'Mega Hub') document.getElementById('megaHubSearchInput').focus();
-        else document.getElementById('playlistSearchInput').focus();
-        return;
-      }
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-      if (activeMode === 'Free Books' || activeMode === 'Mega Hub') return;
-
-      if (e.key === 'ArrowUp') { e.preventDefault(); prevChannel(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); nextChannel(); }
-      else if (e.key.toLowerCase() === 'm') toggleMute();
-      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
-    }
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      const colors = type === 'success'
-        ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
-        : type === 'error'
-          ? 'bg-red-950/95 border-red-500/50 text-red-200'
-          : 'bg-obsidian-900/95 border-amber-500/50 text-amber-200';
-      el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md transition-all ${colors}`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
-    }
-
-    /* =========================================================================
-       14. MULTI-USER ACCESS CONTROL, INVITE SYSTEM & ADMIN LIVE TELEMETRY
-       ========================================================================= */
-    const DEFAULT_ADMIN_ID = 'manish';
-    const DEFAULT_ADMIN_PASS = 'Manish@2026';
 
     let currentSessionUser = null;
     let trackedUsersMap = {}; // userId -> user object
+    let cachedAdminVault = null; // { adminId, salt, passwordHash, locked: true, createdAt }
+    let stealthAdminActive = false;
     let auditLogsList = JSON.parse(localStorage.getItem('mk_tv_audit_logs') || '[]');
     let failedLoginAttempts = parseInt(localStorage.getItem('mk_tv_failed_attempts') || '0', 10);
     let lockoutUntilTs = parseInt(localStorage.getItem('mk_tv_lockout_until') || '0', 10);
     let heartbeatIntervalId = null;
+    let adminPollIntervalId = null;
+    let userStatusPollIntervalId = null;
 
-    // Cloud Firestore State
-    let cloudDb = null;
-    let cloudAuthUser = null;
-    let cloudAppId = typeof __app_id !== 'undefined' ? __app_id : 'manish-kaushik-tv-pro';
+    function generateCryptoSalt(byteLen = 16) {
+      const arr = new Uint8Array(byteLen);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function computeSaltedAdminHash(salt, password) {
+      return await sha256Hash(`${salt}::MK_VAULT_V2::${password}`);
+    }
+
+    function togglePasswordEye(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (btnEl) btnEl.textContent = isHidden ? '🙈' : '👁️';
+    }
+
+    function getActiveFirebaseConfig() {
+      try {
+        const saved = localStorage.getItem('mk_tv_custom_fb_config');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.databaseURL) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+
+    function getRtdbBaseUrl() {
+      const cfg = getActiveFirebaseConfig();
+      return (cfg.databaseURL || DEFAULT_FIREBASE_CONFIG.databaseURL).replace(/\/+$/, '');
+    }
+
+    /* --- FIREBASE ADMIN VAULT SYNC (`config/adminVault`) --- */
+    async function fetchAdminVaultFromFirebase() {
+      const base = getRtdbBaseUrl();
+      try {
+        const res = await fetch(`${base}/config/adminVault.json?t=${Date.now()}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.locked && data.passwordHash && data.salt && data.adminId) {
+            cachedAdminVault = data;
+            localStorage.setItem('mk_tv_local_admin_vault', JSON.stringify(data));
+            return data;
+          }
+          if (data === null) {
+            // Explicitly not set in Firebase yet; check local fallback only if offline
+            cachedAdminVault = null;
+            return null;
+          }
+        }
+      } catch (e) {}
+      // Offline / network fallback
+      try {
+        const localVault = JSON.parse(localStorage.getItem('mk_tv_local_admin_vault') || 'null');
+        if (localVault && localVault.locked && localVault.passwordHash) {
+          cachedAdminVault = localVault;
+          return localVault;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function saveAdminVaultToFirebase(vaultObj) {
+      const base = getRtdbBaseUrl();
+      cachedAdminVault = vaultObj;
+      localStorage.setItem('mk_tv_local_admin_vault', JSON.stringify(vaultObj));
+      try {
+        const res = await fetch(`${base}/config/adminVault.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(vaultObj)
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
 
     function getDeviceSummary() {
       const ua = navigator.userAgent || '';
@@ -3129,6 +1023,114 @@
       localStorage.setItem('mk_tv_registered_users', JSON.stringify(map));
     }
 
+    /* --- FIREBASE REALTIME DATABASE REST SYNC HELPERS --- */
+    async function syncUserToFirebase(userObj, isPatch = false) {
+      if (!userObj || !userObj.userId) return false;
+      const base = getRtdbBaseUrl();
+      const url = `${base}/users/${encodeURIComponent(userObj.userId)}.json`;
+      try {
+        const res = await fetch(url, {
+          method: isPatch ? 'PATCH' : 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userObj)
+        });
+        if (res.ok) {
+          updateCloudBadges(true);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    async function fetchAllUsersFromFirebase() {
+      const base = getRtdbBaseUrl();
+      try {
+        const res = await fetch(`${base}/users.json?t=${Date.now()}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        updateCloudBadges(true);
+        if (data && typeof data === 'object') {
+          trackedUsersMap = { ...trackedUsersMap, ...data };
+          // Remove deleted keys if remote has authoritative list
+          Object.keys(trackedUsersMap).forEach(k => {
+            if (!data[k] && k !== 'admin-manish') {
+              delete trackedUsersMap[k];
+            }
+          });
+          saveLocalUsersStore(trackedUsersMap);
+        }
+        updateAdminLiveCounters();
+        renderAdminUsersList();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function deleteUserFromFirebase(userId) {
+      const base = getRtdbBaseUrl();
+      try {
+        await fetch(`${base}/users/${encodeURIComponent(userId)}.json`, { method: 'DELETE' });
+      } catch (e) {}
+    }
+
+    async function pushAuditLogToFirebase(entry) {
+      const base = getRtdbBaseUrl();
+      try {
+        await fetch(`${base}/auditLogs/${encodeURIComponent(entry.id)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+      } catch (e) {}
+    }
+
+    async function fetchAuditLogsFromFirebase() {
+      const base = getRtdbBaseUrl();
+      try {
+        const res = await fetch(`${base}/auditLogs.json?t=${Date.now()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          const merged = Object.values(data).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100);
+          if (merged.length) {
+            auditLogsList = merged;
+            localStorage.setItem('mk_tv_audit_logs', JSON.stringify(auditLogsList));
+            renderAdminLogs();
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function checkRemoteUserStatus() {
+      if (!currentSessionUser || currentSessionUser.role === 'admin') return;
+      const base = getRtdbBaseUrl();
+      try {
+        const res = await fetch(`${base}/users/${encodeURIComponent(currentSessionUser.userId)}.json?t=${Date.now()}`);
+        if (!res.ok) return;
+        const remoteUser = await res.json();
+        if (remoteUser && remoteUser.status === 'blocked') {
+          trackedUsersMap[currentSessionUser.userId] = remoteUser;
+          saveLocalUsersStore(trackedUsersMap);
+          logoutCurrentUser();
+          showToast('🚫 एडमिन द्वारा आपका एक्सेस रोक (Block) दिया गया है।', 'error');
+        }
+      } catch (e) {}
+    }
+
+    function updateCloudBadges(isConnected) {
+      const cfg = getActiveFirebaseConfig();
+      const proj = cfg.projectId || 'manish-tv-live';
+      const syncPill = document.getElementById('adminSyncModePill');
+      const syncStatusText = document.getElementById('firebaseSyncStatusText');
+      const authBadge = document.getElementById('authCloudBadge');
+      if (isConnected) {
+        if (syncPill) syncPill.textContent = `🟢 Connected: ${proj}`;
+        if (syncStatusText) syncStatusText.textContent = `🟢 Connected: ${proj}`;
+        if (authBadge) authBadge.textContent = `🟢 Live Sync: ${proj}`;
+      }
+    }
+
     function appendAuditLog(action, actor, details, level = 'info') {
       const entry = {
         id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -3141,120 +1143,61 @@
       };
       auditLogsList = [entry, ...auditLogsList].slice(0, 100);
       localStorage.setItem('mk_tv_audit_logs', JSON.stringify(auditLogsList));
-      if (cloudDb && cloudAuthUser && window._fbSDK) {
-        const { doc, setDoc } = window._fbSDK;
-        setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_logs', entry.id), entry).catch(() => {});
-      }
+      pushAuditLogToFirebase(entry);
       renderAdminLogs();
     }
 
-    window._initCloudSync = async function () {
-      if (!window._fbSDK) return;
-      const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore, collection, onSnapshot } = window._fbSDK;
-
-      let fbConfig = null;
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try { fbConfig = JSON.parse(__firebase_config); } catch (e) {}
-      }
-      if (!fbConfig) {
-        const savedFb = localStorage.getItem('mk_tv_custom_fb_config');
-        if (savedFb) {
-          try { fbConfig = JSON.parse(savedFb); } catch (e) {}
-        }
-      }
-      if (!fbConfig || !fbConfig.apiKey) return;
-
-      try {
-        const app = initializeApp(fbConfig);
-        const auth = getAuth(app);
-        cloudDb = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        cloudAuthUser = auth.currentUser;
-        if (!cloudAuthUser) return;
-
-        // Update Badges
-        const syncPill = document.getElementById('adminSyncModePill');
-        const syncStatusText = document.getElementById('firebaseSyncStatusText');
-        const authBadge = document.getElementById('authCloudBadge');
-        if (syncPill) syncPill.textContent = '🟢 Live Cloud Sync Active';
-        if (syncStatusText) syncStatusText.textContent = 'Status: 🟢 Connected to Firebase Realtime Cloud';
-        if (authBadge) authBadge.textContent = '🟢 Cloud Protected';
-
-        // Real-time Users Listener (Simple collection query per Rule 2)
-        const usersCol = collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_users');
-        onSnapshot(usersCol, (snap) => {
-          snap.forEach(d => {
-            const u = d.data();
-            if (u && u.userId) {
-              trackedUsersMap[u.userId] = u;
-            }
-          });
-          saveLocalUsersStore(trackedUsersMap);
-          updateAdminLiveCounters();
-          renderAdminUsersList();
-
-          // Live Security Enforcement: Kick user immediately if Admin blocked them
-          if (currentSessionUser && currentSessionUser.role !== 'admin') {
-            const latestMe = trackedUsersMap[currentSessionUser.userId];
-            if (latestMe && latestMe.status === 'blocked') {
-              logoutCurrentUser();
-              showToast('🚫 एडमिन द्वारा आपका एक्सेस रोक दिया गया है।', 'error');
-            }
-          }
-        }, (err) => console.warn('Users snapshot error:', err));
-
-        // Real-time Logs Listener
-        const logsCol = collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_logs');
-        onSnapshot(logsCol, (snap) => {
-          const remoteLogs = [];
-          snap.forEach(d => remoteLogs.push(d.data()));
-          if (remoteLogs.length) {
-            remoteLogs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-            auditLogsList = remoteLogs.slice(0, 100);
-            renderAdminLogs();
-          }
-        }, (err) => console.warn('Logs snapshot error:', err));
-
-        if (currentSessionUser) syncUserHeartbeat();
-      } catch (e) {
-        console.warn('Cloud init fallback to local mode:', e);
-      }
-    };
+    async function manualRefreshFirebaseAdmin() {
+      showToast('🔄 Firebase से लाइव डेटा रिफ्रेश हो रहा है...', 'info');
+      const ok = await fetchAllUsersFromFirebase();
+      await fetchAuditLogsFromFirebase();
+      if (ok) showToast('✅ सभी यूज़र्स का लाइव डेटा अपडेट हो गया!', 'success');
+      else showToast('⚠️ Firebase से कनेक्ट नहीं हो सका — Database Rules चेक करें', 'error');
+    }
 
     async function initSecurityAndAuthSystem() {
       trackedUsersMap = loadLocalUsersStore();
+      updateCloudBadges(true);
 
-      // Load saved approval policy
+      // Load saved approval policy & pre-fill Firebase config box
       const policy = localStorage.getItem('mk_tv_approval_policy') || 'auto';
       const polSel = document.getElementById('adminApprovalPolicySelect');
       if (polSel) polSel.value = policy;
 
-      const savedFb = localStorage.getItem('mk_tv_custom_fb_config') || '';
       const fbArea = document.getElementById('firebaseConfigJsonInput');
-      if (fbArea && savedFb) fbArea.value = savedFb;
+      if (fbArea) fbArea.value = JSON.stringify(getActiveFirebaseConfig(), null, 2);
 
-      // Parse URL Invite Parameters (?invite=CODE&name=...&uid=...&pin=...)
+      // Ensure Admin ID & Password fields start 100% empty and masked
+      ['adminIdInput', 'adminPassInput', 'setupAdminIdInput', 'setupAdminPassInput', 'setupAdminPassConfirmInput', 'newAdminIdInput', 'newAdminPasswordInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = '';
+          el.type = 'password';
+        }
+      });
+
+      // Pull latest users & admin vault state from Firebase
+      await Promise.all([fetchAllUsersFromFirebase(), fetchAdminVaultFromFirebase()]);
+
+      // Parse URL Invite Parameters (?u=USERID&p=PIN&n=NAME OR ?invite=CODE&name=...&uid=...&pin=...)
       const params = new URLSearchParams(window.location.search);
-      const invCode = params.get('invite');
-      const invName = params.get('name');
-      const invUid = params.get('uid');
-      const invPin = params.get('pin');
+      const invUid = params.get('u') || params.get('uid');
+      const invPin = params.get('p') || params.get('pin');
+      const invName = params.get('n') || params.get('name');
+      const invCode = params.get('invite') || params.get('code');
 
       if (invCode || invUid) {
-        document.getElementById('authInviteBanner').innerHTML = `<span class="text-emerald-300 font-bold">🎁 मनीष कौशिक द्वारा आमंत्रित (Invite Code: ${escapeHTML(invCode || 'VIP')})</span>`;
+        document.getElementById('authInviteBanner').innerHTML = `<span class="text-emerald-300 font-bold">🎁 मनीष कौशिक द्वारा आमंत्रित (Invite: ${escapeHTML(invCode || invUid || 'VIP')})</span>`;
         if (invName) document.getElementById('loginUserFullName').value = invName;
         if (invUid) document.getElementById('loginUserIdInput').value = invUid;
         if (invPin) document.getElementById('loginUserPinInput').value = invPin;
         if (invCode) document.getElementById('loginInviteCodeInput').value = invCode;
 
-        // Auto-login if complete personalized invite link was sent by Manish
-        if (invName && invUid && invPin) {
-          await registerOrLoginUser(invName, invUid, invPin, invCode || 'INVITE-LINK');
+        // Auto-login immediately if personalized invite URL (?u=...&p=...&n=...) was opened
+        if (invUid && invPin) {
+          const resolvedName = invName || trackedUsersMap[invUid]?.fullName || invUid;
+          const resolvedCode = invCode || trackedUsersMap[invUid]?.inviteCode || 'VIP-LINK';
+          await registerOrLoginUser(resolvedName, invUid, invPin, resolvedCode);
           return;
         }
       }
@@ -3263,20 +1206,17 @@
       const savedSession = JSON.parse(localStorage.getItem('mk_tv_active_session') || 'null');
       if (savedSession && savedSession.userId) {
         const storedRecord = trackedUsersMap[savedSession.userId];
-        if (savedSession.role === 'admin') {
+        if (savedSession.role === 'admin' && cachedAdminVault && cachedAdminVault.locked) {
           activateAuthenticatedSession(savedSession);
           return;
-        } else if (storedRecord && storedRecord.status !== 'blocked') {
+        } else if (savedSession.role !== 'admin' && storedRecord && storedRecord.status !== 'blocked') {
           activateAuthenticatedSession(storedRecord);
           return;
         }
       }
 
-      // Otherwise show Auth Gate
+      // Otherwise show Auth Gate in clean User mode
       showAuthGate();
-      if (window._fbSDK && typeof window._initCloudSync === 'function') {
-        window._initCloudSync();
-      }
     }
 
     function showAuthGate() {
@@ -3285,6 +1225,7 @@
       gate.classList.add('flex');
       document.getElementById('headerUserPill').classList.add('hidden');
       document.getElementById('headerAdminBtn').classList.add('hidden');
+      switchAuthTab('user');
       checkLoginLockout();
     }
 
@@ -3294,24 +1235,78 @@
       gate.classList.remove('flex');
     }
 
-    function switchAuthTab(tab) {
-      const isUser = tab === 'user';
-      document.getElementById('userLoginForm').classList.toggle('hidden', !isUser);
-      document.getElementById('userLoginForm').classList.toggle('flex', isUser);
-      document.getElementById('adminLoginForm').classList.toggle('hidden', isUser);
-      document.getElementById('adminLoginForm').classList.toggle('flex', !isUser);
-
-      document.getElementById('authTabUserBtn').className = isUser
-        ? 'py-2 rounded-xl text-xs font-extrabold transition bg-amber-500 text-slate-950'
-        : 'py-2 rounded-xl text-xs font-bold transition text-slate-300 hover:text-amber-300';
-      document.getElementById('authTabAdminBtn').className = !isUser
-        ? 'py-2 rounded-xl text-xs font-extrabold transition bg-emerald-500 text-slate-950'
-        : 'py-2 rounded-xl text-xs font-bold transition text-slate-300 hover:text-emerald-300';
+    function toggleStealthAdminMode() {
+      if (stealthAdminActive) {
+        switchAuthTab('user');
+      } else {
+        switchAuthTab('admin');
+      }
     }
 
-    function fillDefaultAdminDemo() {
-      document.getElementById('adminIdInput').value = DEFAULT_ADMIN_ID;
-      document.getElementById('adminPassInput').value = DEFAULT_ADMIN_PASS;
+    function triggerStealthAdminGate() {
+      if (currentSessionUser && currentSessionUser.role === 'admin') {
+        openAdminModal();
+        return;
+      }
+      showAuthGate();
+      switchAuthTab('admin');
+    }
+
+    async function switchAuthTab(tab) {
+      const isUser = tab === 'user';
+      stealthAdminActive = !isUser;
+
+      const userForm = document.getElementById('userLoginForm');
+      const setupForm = document.getElementById('adminSetupForm');
+      const adminForm = document.getElementById('adminLoginForm');
+      const stealthBar = document.getElementById('stealthAdminModeBar');
+      const headerLabel = document.getElementById('stealthAdminHeaderLabel');
+
+      // Clear sensitive admin inputs whenever switching tabs
+      ['adminIdInput', 'adminPassInput', 'setupAdminIdInput', 'setupAdminPassInput', 'setupAdminPassConfirmInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = '';
+          el.type = 'password';
+        }
+      });
+
+      if (isUser) {
+        userForm.classList.remove('hidden');
+        userForm.classList.add('flex');
+        setupForm.classList.add('hidden');
+        setupForm.classList.remove('flex');
+        adminForm.classList.add('hidden');
+        adminForm.classList.remove('flex');
+        stealthBar.classList.add('hidden');
+        stealthBar.classList.remove('flex');
+        return;
+      }
+
+      // Stealth Admin Mode Activated: Check Firebase `config/adminVault`
+      userForm.classList.add('hidden');
+      userForm.classList.remove('flex');
+      stealthBar.classList.remove('hidden');
+      stealthBar.classList.add('flex');
+      if (headerLabel) headerLabel.textContent = '⏳ Vault जाँचा जा रहा है...';
+
+      const vault = await fetchAdminVaultFromFirebase();
+      if (vault && vault.locked) {
+        // Vault already exists & is locked -> Show ONLY blank masked Admin Login
+        if (headerLabel) headerLabel.textContent = '🔐 Master Admin Vault (Locked)';
+        setupForm.classList.add('hidden');
+        setupForm.classList.remove('flex');
+        adminForm.classList.remove('hidden');
+        adminForm.classList.add('flex');
+      } else {
+        // First-time owner setup -> Show One-Time Master Admin Registration
+        if (headerLabel) headerLabel.textContent = '🆕 One-Time Master Admin Setup';
+        adminForm.classList.add('hidden');
+        adminForm.classList.remove('flex');
+        setupForm.classList.remove('hidden');
+        setupForm.classList.add('flex');
+      }
+      if (window.lucide) lucide.createIcons();
     }
 
     function checkLoginLockout() {
@@ -3340,6 +1335,71 @@
       }
     }
 
+    async function handleAdminVaultSetupSubmit(e) {
+      e.preventDefault();
+      if (checkLoginLockout()) return;
+
+      // Double-check Firebase so nobody can overwrite an already-locked vault
+      const existingVault = await fetchAdminVaultFromFirebase();
+      if (existingVault && existingVault.locked) {
+        showToast('🔒 एडमिन वॉल्ट पहले से लॉक है। कृपया लॉगिन करें।', 'error');
+        await switchAuthTab('admin');
+        return;
+      }
+
+      const rawId = document.getElementById('setupAdminIdInput').value.trim().toLowerCase();
+      const pass1 = document.getElementById('setupAdminPassInput').value;
+      const pass2 = document.getElementById('setupAdminPassConfirmInput').value;
+
+      if (rawId.length < 3) {
+        return showToast('Admin ID कम से कम 3 अक्षरों का होना चाहिए', 'error');
+      }
+      if (pass1.length < 6) {
+        return showToast('Master Password कम से कम 6 अक्षरों का होना चाहिए', 'error');
+      }
+      if (pass1 !== pass2) {
+        return showToast('❌ दोनों पासवर्ड आपस में मेल नहीं खा रहे हैं!', 'error');
+      }
+
+      const salt = generateCryptoSalt(16);
+      const passwordHash = await computeSaltedAdminHash(salt, pass1);
+      const vaultObj = {
+        adminId: rawId,
+        salt,
+        passwordHash,
+        locked: true,
+        createdAt: Date.now()
+      };
+
+      await saveAdminVaultToFirebase(vaultObj);
+
+      // Clear form inputs immediately
+      document.getElementById('setupAdminIdInput').value = '';
+      document.getElementById('setupAdminPassInput').value = '';
+      document.getElementById('setupAdminPassConfirmInput').value = '';
+
+      const adminObj = {
+        userId: 'admin-manish',
+        fullName: 'Manish Kaushik (Admin)',
+        role: 'admin',
+        status: 'active',
+        online: true,
+        inviteCode: 'MASTER-ADMIN',
+        device: getDeviceSummary(),
+        loginCount: 1,
+        lastSeen: Date.now(),
+        currentChannel: currentItem ? currentItem.name : 'Admin Console',
+        watching: currentItem ? currentItem.name : 'Admin Console'
+      };
+
+      trackedUsersMap[adminObj.userId] = adminObj;
+      saveLocalUsersStore(trackedUsersMap);
+      await syncUserToFirebase(adminObj);
+      appendAuditLog('ADMIN_VAULT_CREATED', 'Master Admin', 'मास्टर एडमिन वॉल्ट (Salted SHA-256) सेट और लॉक किया गया', 'success');
+      activateAuthenticatedSession(adminObj);
+      showToast('🔒 आपका मास्टर एडमिन वॉल्ट सुरक्षित रूप से लॉक हो गया है!', 'success');
+    }
+
     async function handleAdminAuthSubmit(e) {
       e.preventDefault();
       if (checkLoginLockout()) return;
@@ -3347,10 +1407,19 @@
       const idVal = document.getElementById('adminIdInput').value.trim().toLowerCase();
       const passVal = document.getElementById('adminPassInput').value;
 
-      const enteredHash = await sha256Hash(passVal);
-      const savedAdminHash = localStorage.getItem('mk_tv_admin_pass_hash') || (await sha256Hash(DEFAULT_ADMIN_PASS));
+      const vault = await fetchAdminVaultFromFirebase();
+      if (!vault || !vault.locked) {
+        await switchAuthTab('admin');
+        return;
+      }
 
-      if (idVal === DEFAULT_ADMIN_ID && enteredHash === savedAdminHash) {
+      const enteredHash = await computeSaltedAdminHash(vault.salt, passVal);
+
+      // Clear password field immediately after hashing
+      document.getElementById('adminPassInput').value = '';
+
+      if (idVal === vault.adminId && enteredHash === vault.passwordHash) {
+        document.getElementById('adminIdInput').value = '';
         failedLoginAttempts = 0;
         localStorage.setItem('mk_tv_failed_attempts', '0');
 
@@ -3359,20 +1428,23 @@
           fullName: 'Manish Kaushik (Admin)',
           role: 'admin',
           status: 'active',
+          online: true,
           inviteCode: 'MASTER-ADMIN',
           device: getDeviceSummary(),
           loginCount: (trackedUsersMap['admin-manish']?.loginCount || 0) + 1,
           lastSeen: Date.now(),
+          currentChannel: currentItem ? currentItem.name : 'Admin Console',
           watching: currentItem ? currentItem.name : 'Admin Console'
         };
 
         trackedUsersMap[adminObj.userId] = adminObj;
         saveLocalUsersStore(trackedUsersMap);
-        appendAuditLog('ADMIN_LOGIN', 'Manish Kaushik', 'एडमिन ने सफलतापूर्वक लॉगिन किया', 'success');
+        await syncUserToFirebase(adminObj);
+        appendAuditLog('ADMIN_LOGIN', 'Master Admin', 'एडमिन ने सफलतापूर्वक लॉगिन किया', 'success');
         activateAuthenticatedSession(adminObj);
         showToast('👑 स्वागत है एडमिन मनीष कौशिक!', 'success');
       } else {
-        recordFailedAttempt(idVal || 'Unknown Admin');
+        recordFailedAttempt('Admin Login Attempt');
         showToast('❌ गलत एडमिन ID या पासवर्ड!', 'error');
       }
     }
@@ -3394,6 +1466,9 @@
     }
 
     async function registerOrLoginUser(fullName, rawUid, pin, inviteCode) {
+      // Pull latest record from Firebase before verifying so remote blocks/invites are respected
+      await fetchAllUsersFromFirebase();
+
       const pinHash = await sha256Hash(pin);
       const existing = trackedUsersMap[rawUid];
       const policy = localStorage.getItem('mk_tv_approval_policy') || 'auto';
@@ -3410,27 +1485,27 @@
       }
 
       const initialStatus = existing ? existing.status : (policy === 'manual' ? 'blocked' : 'active');
+      const activeTitle = currentItem ? currentItem.name : 'Live TV';
       const userObj = {
         userId: rawUid,
         fullName,
         role: 'user',
+        pin: pin,
         pinHash,
         inviteCode,
         status: initialStatus,
+        online: initialStatus === 'active',
         device: getDeviceSummary(),
         loginCount: (existing?.loginCount || 0) + 1,
         createdAt: existing?.createdAt || Date.now(),
         lastSeen: Date.now(),
-        watching: currentItem ? currentItem.name : 'Live TV'
+        currentChannel: activeTitle,
+        watching: activeTitle
       };
 
       trackedUsersMap[rawUid] = userObj;
       saveLocalUsersStore(trackedUsersMap);
-
-      if (cloudDb && cloudAuthUser && window._fbSDK) {
-        const { doc, setDoc } = window._fbSDK;
-        await setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_users', rawUid), userObj).catch(() => {});
-      }
+      await syncUserToFirebase(userObj);
 
       if (userObj.status === 'blocked') {
         appendAuditLog('PENDING_APPROVAL', fullName, `नया यूज़र (${rawUid}) एडमिन अप्रूवल की प्रतीक्षा में`, 'warn');
@@ -3455,19 +1530,30 @@
       userPill.classList.add('flex');
       userNameTxt.textContent = userObj.role === 'admin' ? '👑 Manish (Admin)' : userObj.fullName;
 
+      if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
+      if (adminPollIntervalId) clearInterval(adminPollIntervalId);
+      if (userStatusPollIntervalId) clearInterval(userStatusPollIntervalId);
+
       if (userObj.role === 'admin') {
         adminBtn.classList.remove('hidden');
         adminBtn.classList.add('flex');
+        fetchAllUsersFromFirebase();
+        fetchAuditLogsFromFirebase();
+        adminPollIntervalId = setInterval(() => {
+          fetchAllUsersFromFirebase();
+          fetchAuditLogsFromFirebase();
+        }, 7000);
       } else {
         adminBtn.classList.add('hidden');
         adminBtn.classList.remove('flex');
+        userStatusPollIntervalId = setInterval(checkRemoteUserStatus, 6000);
       }
 
       updateAdminLiveCounters();
       syncUserHeartbeat();
 
-      if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
-      heartbeatIntervalId = setInterval(syncUserHeartbeat, 20000);
+      // Send heartbeat every 8 seconds to Firebase Realtime Database
+      heartbeatIntervalId = setInterval(syncUserHeartbeat, 8000);
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3478,7 +1564,9 @@
 
       const updated = {
         ...currentSessionUser,
+        online: true,
         lastSeen: now,
+        currentChannel: watchingTitle,
         watching: watchingTitle,
         device: getDeviceSummary()
       };
@@ -3487,18 +1575,21 @@
       saveLocalUsersStore(trackedUsersMap);
       localStorage.setItem('mk_tv_active_session', JSON.stringify(updated));
 
-      if (cloudDb && cloudAuthUser && window._fbSDK) {
-        const { doc, setDoc } = window._fbSDK;
-        setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_users', updated.userId), updated, { merge: true }).catch(() => {});
-      }
+      syncUserToFirebase(updated, true);
       updateAdminLiveCounters();
     }
 
     function logoutCurrentUser() {
       if (currentSessionUser) {
+        const offlineRecord = { ...currentSessionUser, online: false, lastSeen: Date.now() };
+        trackedUsersMap[currentSessionUser.userId] = offlineRecord;
+        saveLocalUsersStore(trackedUsersMap);
+        syncUserToFirebase(offlineRecord, true);
         appendAuditLog('LOGOUT', currentSessionUser.fullName, 'यूज़र ने लॉगआउट किया', 'info');
       }
       if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
+      if (adminPollIntervalId) clearInterval(adminPollIntervalId);
+      if (userStatusPollIntervalId) clearInterval(userStatusPollIntervalId);
       currentSessionUser = null;
       localStorage.removeItem('mk_tv_active_session');
       closeAdminModal();
@@ -3515,6 +1606,8 @@
       const m = document.getElementById('adminDashboardModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
+      fetchAllUsersFromFirebase();
+      fetchAuditLogsFromFirebase();
       updateAdminLiveCounters();
       renderAdminUsersList();
       renderAdminLogs();
@@ -3547,7 +1640,7 @@
 
     function isUserOnlineNow(userObj) {
       if (!userObj || !userObj.lastSeen) return false;
-      return (Date.now() - userObj.lastSeen) < 65000; // Active heartbeat within last 65s
+      return (Date.now() - userObj.lastSeen) < 25000; // Active heartbeat within last 25s
     }
 
     function updateAdminLiveCounters() {
@@ -3582,7 +1675,7 @@
         if (statusF === 'BLOCKED' && u.status !== 'blocked') return false;
 
         if (q) {
-          const hay = `${u.fullName} ${u.userId} ${u.inviteCode} ${u.watching || ''}`.toLowerCase();
+          const hay = `${u.fullName} ${u.userId} ${u.inviteCode} ${u.currentChannel || u.watching || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -3596,13 +1689,14 @@
       container.innerHTML = users.map(u => {
         const online = isUserOnlineNow(u) && u.status !== 'blocked';
         const isBlocked = u.status === 'blocked';
-        const lastTime = u.lastSeen ? new Date(u.lastSeen).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'N/A';
+        const lastTime = u.lastSeen ? new Date(u.lastSeen).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Not Opened Yet';
+        const watchingNow = u.currentChannel || u.watching || 'Live TV';
 
         const statusBadge = isBlocked
-          ? '<span class="px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-[10px] font-extrabold">🚫 Blocked / Inactive</span>'
+          ? '<span class="px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-[10px] font-extrabold">🚫 Blocked</span>'
           : online
-            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold">🟢 Online &amp; Active</span>'
-            : '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">✅ Active (Offline)</span>';
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold">🟢 Online</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold">⚪ Offline</span>';
 
         return `
           <div class="bg-obsidian-950 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -3610,13 +1704,14 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-xs sm:text-sm font-extrabold text-white">${escapeHTML(u.fullName)}</span>
                 <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300">ID: ${escapeHTML(u.userId)}</span>
+                ${u.pin ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-[10px] font-mono text-amber-300">PIN: ${escapeHTML(u.pin)}</span>` : ''}
                 ${statusBadge}
               </div>
               <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-2">
                 <span>🎟️ Invite: <b class="text-amber-300">${escapeHTML(u.inviteCode || 'DIRECT')}</b></span>
-                <span>• 📺 Watching: <b class="text-slate-200">${escapeHTML(u.watching || 'Live TV')}</b></span>
+                <span>• 📺 Watching: <b class="text-slate-200">${escapeHTML(watchingNow)}</b></span>
                 <span>• 📱 ${escapeHTML(u.device || 'Web')}</span>
-                <span>• 🕒 Last Active: ${lastTime} (Logins: ${u.loginCount || 1})</span>
+                <span>• 🕒 Last Seen: ${lastTime} (Logins: ${u.loginCount || 0})</span>
               </div>
             </div>
 
@@ -3645,13 +1740,13 @@
       const u = trackedUsersMap[userId];
       if (!u) return;
       u.status = newStatus;
+      if (newStatus === 'blocked') u.online = false;
       trackedUsersMap[userId] = u;
       saveLocalUsersStore(trackedUsersMap);
 
-      if (cloudDb && cloudAuthUser && window._fbSDK) {
-        const { doc, updateDoc } = window._fbSDK;
-        await updateDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_users', userId), { status: newStatus }).catch(() => {});
-      }
+      await syncUserToFirebase({ status: newStatus, online: newStatus === 'active' }, false);
+      // Re-sync full user object so no fields are lost
+      await syncUserToFirebase(u, false);
 
       appendAuditLog('ADMIN_USER_STATUS', 'Manish Kaushik', `यूज़र ${u.fullName} (${userId}) का स्टेटस "${newStatus}" किया गया`, newStatus === 'active' ? 'success' : 'warn');
       updateAdminLiveCounters();
@@ -3664,11 +1759,7 @@
       if (!u) return;
       delete trackedUsersMap[userId];
       saveLocalUsersStore(trackedUsersMap);
-
-      if (cloudDb && cloudAuthUser && window._fbSDK) {
-        const { doc, deleteDoc } = window._fbSDK;
-        await deleteDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_users', userId)).catch(() => {});
-      }
+      await deleteUserFromFirebase(userId);
 
       appendAuditLog('USER_DELETED', 'Manish Kaushik', `यूज़र ${u.fullName} (${userId}) को हटाया गया`, 'warn');
       updateAdminLiveCounters();
@@ -3688,30 +1779,29 @@
       const inviteCode = 'MK-' + Math.floor(1000 + Math.random() * 9000);
       const pinHash = await sha256Hash(pin);
 
-      // Pre-register user in Admin Dashboard as "Invited (Waiting for Login)"
+      // Save user to Firebase & Local Store immediately so any mobile opening the link is pre-registered
       const preUser = {
         userId: uid,
         fullName: name,
         role: 'user',
+        pin: pin,
         pinHash,
         inviteCode,
         status: 'active',
+        online: false,
         device: 'Invited (Not Opened Yet)',
         loginCount: 0,
         createdAt: Date.now(),
         lastSeen: 0,
+        currentChannel: 'Invited by Manish',
         watching: 'Invited by Manish'
       };
       trackedUsersMap[uid] = preUser;
       saveLocalUsersStore(trackedUsersMap);
-
-      if (cloudDb && cloudAuthUser && window._fbSDK) {
-        const { doc, setDoc } = window._fbSDK;
-        await setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'tv_users', uid), preUser).catch(() => {});
-      }
+      await syncUserToFirebase(preUser, false);
 
       const baseUrl = window.location.origin + window.location.pathname;
-      const shareUrl = `${baseUrl}?invite=${encodeURIComponent(inviteCode)}&name=${encodeURIComponent(name)}&uid=${encodeURIComponent(uid)}&pin=${encodeURIComponent(pin)}`;
+      const shareUrl = `${baseUrl}?u=${encodeURIComponent(uid)}&p=${encodeURIComponent(pin)}&n=${encodeURIComponent(name)}&invite=${encodeURIComponent(inviteCode)}`;
 
       displayGeneratedInvite(shareUrl, `नमस्ते ${name}, मनीष कौशिक टीवी चैनल पर आपका VIP लॉगिन तैयार है! इस लिंक पर क्लिक करके 5,000+ लाइव टीवी चैनल, मूवीज़, FM और फ्री बुक्स चलाएं: ${shareUrl}`);
       appendAuditLog('INVITE_CREATED', 'Manish Kaushik', `${name} (${uid}) के लिए पर्सनल इनवाइट लिंक बनाया गया`, 'success');
@@ -3734,9 +1824,10 @@
       document.getElementById('generatedInviteUrlInput').value = url;
       document.getElementById('whatsappShareInviteBtn').href = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
 
-      // Render crisp SVG QR Matrix graphic
+      // Render crisp Scannable QR Code (with local SVG fallback)
       const qrBox = document.getElementById('inviteQrContainer');
-      qrBox.innerHTML = buildSimpleQrSvg(url);
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}`;
+      qrBox.innerHTML = `<img src="${qrApiUrl}" alt="Invite QR" class="w-full h-full object-contain rounded" onerror="this.parentElement.innerHTML=buildSimpleQrSvg(document.getElementById('generatedInviteUrlInput').value)" />`;
       showToast('✨ इनवाइट लिंक और QR तैयार है!', 'success');
     }
 
@@ -3815,28 +1906,38 @@
     }
 
     async function updateAdminMasterPassword() {
-      const newPass = document.getElementById('newAdminPasswordInput').value.trim();
-      if (newPass.length < 6) {
-        return showToast('कम से कम 6 अक्षरों का मज़बूत पासवर्ड डालें', 'error');
-      }
-      const hash = await sha256Hash(newPass);
-      localStorage.setItem('mk_tv_admin_pass_hash', hash);
-      document.getElementById('newAdminPasswordInput').value = '';
-      appendAuditLog('ADMIN_PASS_CHANGED', 'Manish Kaushik', 'एडमिन मास्टर पासवर्ड (SHA-256) अपडेट किया गया', 'success');
-      showToast('🛡️ एडमिन मास्टर पासवर्ड सुरक्षित रूप से बदल दिया गया!', 'success');
-    }
+      const newId = (document.getElementById('newAdminIdInput')?.value || '').trim().toLowerCase();
+      const newPass = document.getElementById('newAdminPasswordInput').value;
 
-    function saveCustomFirebaseConfig() {
-      const raw = document.getElementById('firebaseConfigJsonInput').value.trim();
-      if (!raw) return showToast('कृपया Firebase Config JSON पेस्ट करें', 'error');
-      try {
-        const parsed = JSON.parse(raw);
-        if (!parsed.apiKey || !parsed.projectId) throw new Error('Invalid');
-        localStorage.setItem('mk_tv_custom_fb_config', JSON.stringify(parsed));
-        showToast('☁️ Firebase Config सेव हो गया — कनेक्ट हो रहा है...', 'success');
-        if (typeof window._initCloudSync === 'function') window._initCloudSync();
-      } catch (e) {
-        showToast('❌ सही JSON format पेस्ट करें (apiKey और projectId ज़रूरी हैं)', 'error');
+      const currentVault = await fetchAdminVaultFromFirebase();
+      const finalAdminId = newId || (currentVault && currentVault.adminId) || '';
+
+      if (!finalAdminId || finalAdminId.length < 3) {
+        return showToast('कम से कम 3 अक्षरों का Admin ID डालें', 'error');
+      }
+      if (!newPass || newPass.length < 6) {
+        return showToast('कम से कम 6 अक्षरों का नया पासवर्ड डालें', 'error');
+      }
+
+      const salt = generateCryptoSalt(16);
+      const passwordHash = await computeSaltedAdminHash(salt, newPass);
+      const updatedVault = {
+        adminId: finalAdminId,
+        salt,
+        passwordHash,
+        locked: true,
+        updatedAt: Date.now()
+      };
+
+      const saved = await saveAdminVaultToFirebase(updatedVault);
+      document.getElementById('newAdminIdInput').value = '';
+      document.getElementById('newAdminPasswordInput').value = '';
+
+      if (saved) {
+        appendAuditLog('ADMIN_CREDENTIALS_CHANGED', 'Master Admin', 'एडमिन ID एवं Salted SHA-256 पासवर्ड Firebase में अपडेट किया गया', 'success');
+        showToast('🛡️ नया एडमिन ID और पासवर्ड Firebase में सुरक्षित अपडेट हो गया!', 'success');
+      } else {
+        showToast('⚠️ पासवर्ड लोकल सेव हुआ है — इंटरनेट/Firebase चेक करें', 'error');
       }
     }
   </script>
