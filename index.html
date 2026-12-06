@@ -780,6 +780,11 @@
             <h4 class="text-sm font-extrabold text-amber-300">1. किसी व्यक्ति के लिए नया लॉगिन और पर्सनल इनवाइट लिंक बनाएं</h4>
             <p class="text-xs text-slate-400">जब आप नीचे दिया लिंक किसी को भेजेंगे, तो उस लिंक को खोलते ही उसका लॉगिन अपने आप एक्टिव हो जाएगा और आपको एडमिन पैनल में उसका नाम और लाइव स्टेटस दिखने लगेगा।</p>
 
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-obsidian-900/90 border border-slate-800 rounded-xl p-2.5">
+              <label class="text-[11px] font-bold text-emerald-300 shrink-0">🌐 लाइव वेबसाइट URL:</label>
+              <input id="inviteBaseUrlInput" type="url" value="https://manishkumarkaushik231.github.io/Manish-TV/" class="flex-1 bg-obsidian-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300 font-mono outline-none focus:border-emerald-500" />
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input id="genInviteName" type="text" placeholder="व्यक्ति का नाम (e.g. Amit Kumar)" class="bg-obsidian-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-500" />
               <input id="genInviteUserId" type="text" placeholder="यूज़र ID / मोबाइल (e.g. amit01)" class="bg-obsidian-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-500" />
@@ -3271,20 +3276,31 @@
       saveLocalUsersStore(trackedUsersMap);
       await syncUserToFirebase(preUser, false);
 
-      const baseUrl = window.location.origin + window.location.pathname;
+      const baseUrl = getPublicSiteBaseUrl();
       const shareUrl = `${baseUrl}?u=${encodeURIComponent(uid)}&p=${encodeURIComponent(pin)}&n=${encodeURIComponent(name)}&invite=${encodeURIComponent(inviteCode)}`;
 
-      displayGeneratedInvite(shareUrl, `नमस्ते ${name}, मनीष कौशिक टीवी चैनल पर आपका VIP लॉगिन तैयार है! इस लिंक पर क्लिक करके 5,000+ लाइव टीवी चैनल, मूवीज़, FM और फ्री बुक्स चलाएं: ${shareUrl}`);
+      displayGeneratedInvite(shareUrl, `नमस्ते ${name}, मनीष कौशिक टीवी चैनल पर आपका VIP लॉगिन तैयार है! इस लिंक पर क्लिक करके 5,000+ लाइव टीवी चैनल, मूवीज़, FM और फ्री बुक्स चलाएं:\n${shareUrl}`);
       appendAuditLog('INVITE_CREATED', 'Manish Kaushik', `${name} (${uid}) के लिए पर्सनल इनवाइट लिंक बनाया गया`, 'success');
       updateAdminLiveCounters();
       renderAdminUsersList();
     }
 
+    function getPublicSiteBaseUrl() {
+      const customInput = document.getElementById('inviteBaseUrlInput')?.value.trim();
+      if (customInput && /^https?:\/\//i.test(customInput)) {
+        return customInput.split('?')[0];
+      }
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        return window.location.origin + window.location.pathname;
+      }
+      return 'https://manishkumarkaushik231.github.io/Manish-TV/';
+    }
+
     function generateGeneralInviteLink() {
       const inviteCode = 'MK-VIP-' + Math.floor(100 + Math.random() * 899);
-      const baseUrl = window.location.origin + window.location.pathname;
+      const baseUrl = getPublicSiteBaseUrl();
       const shareUrl = `${baseUrl}?invite=${encodeURIComponent(inviteCode)}`;
-      displayGeneratedInvite(shareUrl, `मनीष कौशिक टीवी चैनल (Live TV, Discovery, History, FM, Exams & Free Books) देखने के लिए इस लिंक से अपना लॉगिन बनाएं: ${shareUrl}`);
+      displayGeneratedInvite(shareUrl, `मनीष कौशिक टीवी चैनल (Live TV, Discovery, History, FM, Exams & Free Books) देखने के लिए इस लिंक से अपना लॉगिन बनाएं:\n${shareUrl}`);
       appendAuditLog('GENERAL_INVITE', 'Manish Kaushik', `सामान्य इनवाइट लिंक [${inviteCode}] जनरेट किया गया`, 'info');
     }
 
@@ -3293,17 +3309,13 @@
       box.classList.remove('hidden');
       box.classList.add('flex');
       document.getElementById('generatedInviteUrlInput').value = url;
-      document.getElementById('whatsappShareInviteBtn').href = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
-
-      // Render crisp Scannable QR Code (with local SVG fallback)
+      document.getElementById('whatsappShareInviteBtn').href = `https://api.whatsapp.com/send?text=${encodeURIComponent(waMessage)}`;
       const qrBox = document.getElementById('inviteQrContainer');
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}`;
-      qrBox.innerHTML = `<img src="${qrApiUrl}" alt="Invite QR" class="w-full h-full object-contain rounded" onerror="this.parentElement.innerHTML=buildSimpleQrSvg(document.getElementById('generatedInviteUrlInput').value)" />`;
-      showToast('✨ इनवाइट लिंक और QR तैयार है!', 'success');
+      if (qrBox) qrBox.innerHTML = generateMiniQrSvg(url);
     }
 
-    function buildSimpleQrSvg(seedStr) {
-      let hash = 0;
+    function generateMiniQrSvg(seedStr) {
+      let hash = 2166136261;
       for (let i = 0; i < seedStr.length; i++) {
         hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
         hash |= 0;
@@ -3409,6 +3421,22 @@
         showToast('🛡️ नया एडमिन ID और पासवर्ड Firebase में सुरक्षित अपडेट हो गया!', 'success');
       } else {
         showToast('⚠️ पासवर्ड लोकल सेव हुआ है — इंटरनेट/Firebase चेक करें', 'error');
+      }
+    }
+
+    async function saveCustomFirebaseConfig() {
+      const raw = document.getElementById('firebaseConfigJsonInput')?.value.trim();
+      if (!raw) return showToast('कृपया Firebase Config JSON डालें', 'error');
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.databaseURL) return showToast('Config में databaseURL होना आवश्यक है', 'error');
+        localStorage.setItem('mk_tv_custom_fb_config', JSON.stringify(parsed));
+        updateCloudBadges(true);
+        const ok = await fetchAllUsersFromFirebase();
+        if (ok) showToast('✅ Firebase Realtime Database सफलतापूर्वक सिंक हो गया!', 'success');
+        else showToast('⚠️ Firebase से कनेक्ट नहीं हो सका — URL या Rules जांचें', 'error');
+      } catch (e) {
+        showToast('❌ अमान्य JSON प्रारूप — सही Firebase Config पेस्ट करें', 'error');
       }
     }
 
